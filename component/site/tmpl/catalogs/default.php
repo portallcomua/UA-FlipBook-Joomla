@@ -16,17 +16,13 @@ $webAssets->registerAndUseScript('com_uaflipbook.catalogcovers', 'media/com_uafl
     <div class="uafb-category-grid">
         <?php foreach ($this->items as $item): ?>
             <article class="uafb-category-card">
-                <div class="uafb-category-cover"><?php if ($item->preview_url): ?><canvas data-cover-url="<?php echo htmlspecialchars($item->preview_url, ENT_QUOTES, 'UTF-8'); ?>" data-cover-page="<?php echo (int) $item->preview_page; ?>"></canvas><?php else: ?><span aria-hidden="true">▤</span><?php endif; ?></div>
-                <h2><?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?></h2>
+                <a class="uafb-category-link" href="<?php echo Route::_('index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id); ?>" aria-label="<?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?>">
+                    <div class="uafb-category-cover"><?php if ($item->preview_url): ?><canvas data-cover-url="<?php echo htmlspecialchars($item->preview_url, ENT_QUOTES, 'UTF-8'); ?>" data-cover-page="<?php echo (int) $item->preview_page; ?>"></canvas><?php else: ?><span aria-hidden="true">▤</span><?php endif; ?></div>
+                    <h2><?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?></h2>
+                </a>
                 <?php if ($item->description): ?>
                     <p><?php echo htmlspecialchars($item->description, ENT_QUOTES, 'UTF-8'); ?></p>
                 <?php endif; ?>
-                <a
-                    class="uafb-open-category"
-                    href="<?php echo Route::_('index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id); ?>"
-                >
-                    <?php echo Text::_('COM_UAFLIPBOOK_OPEN_CATALOG'); ?>
-                </a>
             </article>
         <?php endforeach; ?>
 
