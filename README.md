@@ -1,1 +1,1 @@
-# UA-FlipBook-Joomla
+UA FlipBook for Joomla 4.4/5/6. Self-hosted PDF catalogs, multiple folders per catalog, individually selected PDFs, local PDF.js runtime, responsive page reader. FREE: 2 catalogs / 10 PDFs per catalog. PRO: unlimited. PayBox service slug: ua-flipbook-joomla. Joomla updates via GitHub Releases and updates.xml. Install package through Joomla System > Install > Extensions. Create catalog in Components > UA FlipBook and display it using a native menu item of type UA FlipBook Catalog.

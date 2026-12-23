@@ -1,0 +1,46 @@
+name: Build and publish UA FlipBook Joomla
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: PHP and XML validation
+        run: |
+          set -euo pipefail
+          find component -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          php -r '$x=simplexml_load_file("component/uaflipbook.xml"); if (!$x) exit(1);'
+      - name: Bundle local PDF.js
+        run: |
+          mkdir -p component/media/vendor/pdfjs
+          cd component/media/vendor/pdfjs
+          npm pack pdfjs-dist@4.10.38
+          tar -xzf pdfjs-dist-4.10.38.tgz
+          cp package/build/pdf.mjs ./pdf.mjs
+          cp package/build/pdf.worker.mjs ./pdf.worker.mjs
+          rm -rf package pdfjs-dist-4.10.38.tgz
+      - name: Build package
+        run: |
+          VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\\1#p' component/uaflipbook.xml | head -1)"
+          mkdir -p build/com_uaflipbook
+          cp -R component/. build/com_uaflipbook/
+          (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
+          unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\\1#p' component/uaflipbook.xml | head -1)"
+          FILE="UA-FlipBook-Joomla-$VERSION.zip"
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then gh release upload "v$VERSION" "$FILE" --repo "$GITHUB_REPOSITORY" --clobber; else gh release create "v$VERSION" "$FILE" --repo "$GITHUB_REPOSITORY" --title "UA FlipBook Joomla $VERSION" --generate-notes; fi
