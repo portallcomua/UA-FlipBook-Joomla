@@ -82,7 +82,7 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
                     <p class="small text-muted"><?php echo Text::_('COM_UAFLIPBOOK_NO_PDFS'); ?></p>
                 <?php endif; ?>
                 <button class="btn btn-primary" type="submit"><?php echo Text::_($edit ? 'COM_UAFLIPBOOK_SAVE_CHANGES' : 'COM_UAFLIPBOOK_CREATE_CATALOG'); ?></button>
-                <?php if ($edit): ?><a class="btn btn-secondary" href="index.php?option=com_uaflipbook"><?php echo Text::_('COM_UAFLIPBOOK_CANCEL'); ?></a><?php endif; ?>
+                <?php if ($edit): ?><a class="btn btn-secondary" href="<?php echo Route::_('index.php?option=com_uaflipbook'); ?>"><?php echo Text::_('COM_UAFLIPBOOK_CANCEL'); ?></a><?php endif; ?>
                 <?php echo HTMLHelper::_('form.token'); ?>
             </form>
             <hr>
