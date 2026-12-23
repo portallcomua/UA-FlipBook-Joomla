@@ -128,7 +128,9 @@ class HtmlView extends BaseHtmlView
             if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') continue;
             $real = realpath(JPATH_ROOT . '/' . $candidate);
             if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && is_file($real) && is_readable($real)) {
-                $this->previewPdfUrl = rtrim(Uri::root(), '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $candidate)));
+                $siteRoot = rtrim(Uri::root(false), '/') . '/';
+                $siteRoot = preg_replace('#/administrator/?$#i', '/', $siteRoot);
+                $this->previewPdfUrl = $siteRoot . implode('/', array_map('rawurlencode', explode('/', $candidate)));
                 break;
             }
         }
