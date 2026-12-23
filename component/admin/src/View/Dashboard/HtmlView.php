@@ -19,7 +19,10 @@ class HtmlView extends BaseHtmlView
     public int $pdfCount = 0;
     public int $catalogCount = 0;
     public int $freeCatalogsRemaining = 2;
-    public array $licenseCredentials = [];\n    public array $pdfCounts = [];\n    public string $bannerHtml = '';\n    public string $allProjectsUrl = 'https://uaserver.pp.ua/';
+    public array $licenseCredentials = [];
+    public array $pdfCounts = [];
+    public string $bannerHtml = '';
+    public string $allProjectsUrl = 'https://uaserver.pp.ua/';
 
     public function display($tpl = null): void
     {
@@ -54,7 +57,8 @@ class HtmlView extends BaseHtmlView
                     // Ignore inaccessible folders in the informational counter.
                 }
             }
-            $this->pdfCount += $count;\n            $this->pdfCounts[(int) $item->id] = $count;
+            $this->pdfCount += $count;
+            $this->pdfCounts[(int) $item->id] = $count;
         }
 
         $editId = $app->getInput()->getInt('edit_id');
@@ -90,8 +94,8 @@ class HtmlView extends BaseHtmlView
         $this->checkoutUrl = \UAServer\Component\UAFlipBook\Administrator\Model\License::checkoutUrl();
         $this->privatUrl = \UAServer\Component\UAFlipBook\Administrator\Model\License::privatUrl();
         $this->price = \UAServer\Component\UAFlipBook\Administrator\Model\License::price();
-        $this->bannerHtml = \UAServer\\Component\\UAFlipBook\\Administrator\\Model\\Project::bannerHtml();
-        $this->allProjectsUrl = \UAServer\\Component\\UAFlipBook\\Administrator\\Model\\Project::allProjectsUrl();
+        $this->bannerHtml = \UAServer\Component\UAFlipBook\Administrator\Model\\Project::bannerHtml();
+        $this->allProjectsUrl = \UAServer\Component\UAFlipBook\Administrator\Model\\Project::allProjectsUrl();
         $this->freeCatalogsRemaining = max(0, 2 - $this->catalogCount);
         parent::display($tpl);
     }
