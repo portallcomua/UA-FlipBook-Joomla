@@ -39,24 +39,36 @@ class HtmlView extends BaseHtmlView
         foreach ($this->items as $item) {
             $files = json_decode((string) $item->files, true) ?: [];
             $folders = json_decode((string) $item->folders, true) ?: [];
-            $count = count($files);
+            $found = [];
             $root = realpath(JPATH_ROOT);
+
+            foreach ($files as $file) {
+                $real = realpath(JPATH_ROOT . '/' . ltrim((string) $file, '/'));
+                if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR)
+                    && is_file($real) && strtolower(pathinfo($real, PATHINFO_EXTENSION)) === 'pdf') {
+                    $found[$real] = true;
+                }
+            }
+
             foreach ($folders as $folder) {
                 $base = realpath(JPATH_ROOT . '/' . ltrim((string) $folder, '/'));
                 if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) {
                     continue;
                 }
                 try {
-                    $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
+                    $iterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($base, \\FilesystemIterator::SKIP_DOTS));
                     foreach ($iterator as $entry) {
-                        if ($entry->isFile() && strtolower($entry->getExtension()) === 'pdf') {
-                            $count++;
+                        $real = $entry->getRealPath();
+                        if ($entry->isFile() && $real && strtolower($entry->getExtension()) === 'pdf') {
+                            $found[$real] = true;
                         }
                     }
-                } catch (\Throwable $e) {
+                } catch (\\Throwable $e) {
                     // Ignore inaccessible folders in the informational counter.
                 }
             }
+
+            $count = count($found);
             $this->pdfCount += $count;
             $this->pdfCounts[(int) $item->id] = $count;
         }
