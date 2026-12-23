@@ -73,14 +73,20 @@ final class License
         if ($cached) return $cached;
 
         try {
-            // UPB REST exposes GET /status (not /license/status or POST).
-            $query = [
-                'service' => self::SERVICE,
-                'email' => $credentials['email'],
-                'domain' => $domain,
-            ];
-            $url = self::API . '/status?' . http_build_query($query);
-            $response = HttpFactory::getHttp()->get($url, ['Accept' => 'application/json'], 12);
+            // UPB Freemius exposes POST /license/status and supports email, domain or license_key.
+            $query = ['service' => self::SERVICE];
+            if ($credentials['key'] !== '') {
+                $query['license_key'] = $credentials['key'];
+            } else {
+                $query['email'] = $credentials['email'];
+                $query['domain'] = $domain;
+            }
+            $response = HttpFactory::getHttp()->post(
+                self::API . '/license/status',
+                $query,
+                ['Accept' => 'application/json'],
+                12
+            );
             $data = json_decode((string) $response->body, true);
 
             if ($response->code >= 200 && $response->code < 300 && is_array($data)) {
