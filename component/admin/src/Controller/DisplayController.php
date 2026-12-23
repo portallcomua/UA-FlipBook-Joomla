@@ -280,6 +280,9 @@ class DisplayController extends BaseController
             $record->created = $now;
             $db->insertObject('#__uaflipbook_catalogs', $record, 'id');
         }
+        // Notify Joomla Smart Search so the PDF text index is refreshed after a catalogue save.
+        \\Joomla\\CMS\\Plugin\\PluginHelper::importPlugin('content', 'finder');
+        $app->triggerEvent('onContentAfterSave', ['com_uaflipbook.catalog', $record, !$id]);
         $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_CATALOG_SAVED'));
         $this->setRedirect('index.php?option=com_uaflipbook');
     }
@@ -341,7 +344,14 @@ class DisplayController extends BaseController
         $id = Factory::getApplication()->getInput()->getInt('id');
         if ($id) {
             $db = Factory::getContainer()->get(DatabaseInterface::class);
+            $query = $db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->where('id=' . (int) $id);
+            $db->setQuery($query);
+            $deletedItem = $db->loadObject();
             $db->setQuery($db->getQuery(true)->delete('#__uaflipbook_catalogs')->where('id=' . (int) $id))->execute();
+            if ($deletedItem) {
+                \\Joomla\\CMS\\Plugin\\PluginHelper::importPlugin('content', 'finder');
+                Factory::getApplication()->triggerEvent('onContentAfterDelete', ['com_uaflipbook.catalog', $deletedItem]);
+            }
         }
         $this->setRedirect('index.php?option=com_uaflipbook');
     }
