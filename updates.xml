@@ -16,7 +16,7 @@
     </tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
-    <sha256>571d6ddaec94b8d144a62578d34720d0c39f438905362cdc2dc3eddbaf4ebe38</sha256>
+    <sha256>8191939670b894191e62fd5e751289296209cee6695c9d169b6efb4d07a6e4a4</sha256>
   </update>
   <update>
     <name>UA FlipBook Content Plugin</name>
@@ -35,6 +35,6 @@
     </tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
-    <sha256>236fefaa41578a7d4acc5c5d70d42f4423d61718e422122f7c3d8a5a5a438739</sha256>
+    <sha256>414c3cbd2706d9c207c2f20106a3781de26f78b322a978cb20711df8de94f8e7</sha256>
   </update>
 </updates>
