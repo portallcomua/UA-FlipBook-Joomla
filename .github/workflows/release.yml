@@ -73,6 +73,40 @@ if (!isset($component->files) || (string) $component->files['folder'] !== 'site'
           if (!str_ends_with((string) $json['package'], "/releases/download/v$version/UA-FlipBook-Joomla-$version.zip")) {
               throw new RuntimeException('version.json package URL does not match the component release.');
           }
+          $feedXml = file_get_contents('updates.xml');
+          if (substr_count($feedXml, '</infourl>') !== 2 || str_contains($feedXml, '</infour>')) {
+              throw new RuntimeException('Update feed contains invalid infourl closing tags.');
+          }
+          $adminController = file_get_contents('component/admin/src/Controller/DisplayController.php');
+          $dashboardView = file_get_contents('component/admin/src/View/Dashboard/HtmlView.php');
+          $installerScript = file_get_contents('component/script.php');
+          $pluginSource = file_get_contents('plugin-content/uaflipbook/src/Extension/Uaflipbook.php');
+          if (str_contains($adminController, "client_id') . '=1'") || str_contains($dashboardView, "client_id') . ' = 1'")) {
+              throw new RuntimeException('Component extension lookups must use client_id 0.');
+          }
+          if (!preg_match("/client_id'\\) \\. ' = 0'/", $installerScript) || !preg_match("/client_id'\\) \\. ' = 1'/", $installerScript)) {
+              throw new RuntimeException('Installer must use client_id 0 for extensions and client_id 1 for administrator menu rows.');
+          }
+          if (stripos($pluginSource, "stripos($article->text, '{uaflipbook')") === false || !str_contains($pluginSource, 'Text::')) {
+              throw new RuntimeException('Content plugin case-insensitive tag detection or localized errors are missing.');
+          }
+          $requiredLanguageKeys = [
+              ['component/admin/language/uk-UA/com_uaflipbook.ini', 'COM_UAFLIPBOOK_EMBED_CODE', 'COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED'],
+              ['component/admin/language/en-GB/com_uaflipbook.ini', 'COM_UAFLIPBOOK_EMBED_CODE', 'COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED'],
+              ['component/site/language/uk-UA/com_uaflipbook.ini', 'COM_UAFLIPBOOK_MORE_TOOLS'],
+              ['component/site/language/en-GB/com_uaflipbook.ini', 'COM_UAFLIPBOOK_MORE_TOOLS'],
+          ];
+          foreach ($requiredLanguageKeys as [$file, ...$keys]) {
+              $language = file_get_contents($file);
+              foreach ($keys as $key) {
+                  if (!preg_match('/^' . preg_quote($key, '/') . '=/m', $language)) {
+                      throw new RuntimeException("Missing language key $key in $file.");
+                  }
+              }
+          }
+          if (!is_file('component/site/tmpl/catalog/default.xml') || !is_file('component/site/tmpl/catalogs/default.xml')) {
+              throw new RuntimeException('Native Joomla menu item layout metadata is missing.');
+          }
           echo "Update feed validated for component and plugin $version." . PHP_EOL;
           PHP
       - name: Bundle local PDF.js
