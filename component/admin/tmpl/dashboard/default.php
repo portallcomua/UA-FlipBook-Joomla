@@ -92,6 +92,10 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
         </div>
     </div>
 
+    <div class="alert alert-info">
+        <?php echo Text::_('COM_UAFLIPBOOK_PUBLISH_HELP'); ?>
+    </div>
+
     <div class="card">
         <div class="card-header"><?php echo Text::_('COM_UAFLIPBOOK_YOUR_CATALOGS'); ?></div>
         <div class="table-responsive">
