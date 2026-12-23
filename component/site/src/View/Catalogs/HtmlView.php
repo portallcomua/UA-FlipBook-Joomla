@@ -19,7 +19,29 @@ class HtmlView extends BaseHtmlView
     public function display($tpl = null): void
     {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $db->setQuery($db->getQuery(true)->select('id,title,description,created,folders,files,preview_page')->from('#__uaflipbook_catalogs')->order('title ASC'));
+        // Older installations may retain the pre-preview_page schema after an update.
+        // Repair it before querying, and use a safe default if ALTER is unavailable.
+        $tableName = $db->getPrefix() . 'uaflipbook_catalogs';
+        $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
+        if (!isset($columns['preview_page'])) {
+            try {
+                $db->setQuery(
+                    'ALTER TABLE ' . $db->quoteName($tableName)
+                    . ' ADD ' . $db->quoteName('preview_page')
+                    . ' int unsigned NOT NULL DEFAULT 1'
+                )->execute();
+            } catch (\\Throwable $e) {
+                // A concurrent request or restricted database user may prevent the repair.
+            }
+            $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
+        }
+        $previewColumn = isset($columns['preview_page']) ? 'preview_page' : '1 AS preview_page';
+        $db->setQuery(
+            $db->getQuery(true)
+                ->select('id,title,description,created,folders,files,' . $previewColumn)
+                ->from('#__uaflipbook_catalogs')
+                ->order('title ASC')
+        );
         $this->items = (array) $db->loadObjectList();
         $root = realpath(JPATH_ROOT);
         foreach ($this->items as $item) {
