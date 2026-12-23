@@ -45,7 +45,7 @@ class com_uaflipbookInstallerScript
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('element') . ' = ' . $db->quote('com_uaflipbook'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . ' = 1');
+            ->where($db->quoteName('client_id') . ' = 0');
         $db->setQuery($query);
         $extensionId = (int) $db->loadResult();
         if (!$extensionId) {
