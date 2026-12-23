@@ -2,13 +2,19 @@
 <extension type="component" method="upgrade" version="4.0" scriptfile="script.php">
   <name>com_uaflipbook</name>
   <author>UAServer</author>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
   <description>UA FlipBook PDF Catalogs</description>
   <license>GPL-2.0-or-later</license>
   <namespace path="src">UAServer\Component\UAFlipBook</namespace>
   <install><sql><file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file></sql></install>
+  <files folder="site">
+    <filename>services/provider.php</filename>
+    <folder>src</folder>
+    <folder>tmpl</folder>
+    <folder>language</folder>
+  </files>
   <administration>
-    <menu>UA FlipBook</menu>
+    <menu>UA FlipBook v1.1.1</menu>
     <files folder="admin">
       <filename>services/provider.php</filename>
       <folder>src</folder>
@@ -17,14 +23,6 @@
       <folder>sql</folder>
     </files>
   </administration>
-  <site>
-    <files folder="site">
-      <filename>services/provider.php</filename>
-      <folder>src</folder>
-      <folder>tmpl</folder>
-      <folder>language</folder>
-    </files>
-  </site>
   <media destination="com_uaflipbook" folder="media">
     <folder>css</folder>
     <folder>js</folder>
