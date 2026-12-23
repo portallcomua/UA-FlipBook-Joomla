@@ -39,7 +39,7 @@ class HtmlView extends BaseHtmlView
         $previewColumn = isset($columns['preview_page']) ? 'preview_page' : '1 AS preview_page';
         $db->setQuery(
             $db->getQuery(true)
-                ->select('id,title,description,created,folders,files,' . $previewColumn)
+                ->select('id,title,description,created,folders,files,pdf_titles,columns_count,display_mode,cover_file,' . $previewColumn)
                 ->from('#__uaflipbook_catalogs')
                 ->order('title ASC')
         );
@@ -77,6 +77,7 @@ class HtmlView extends BaseHtmlView
             $item->preview_page = max(1, (int) ($item->preview_page ?? 1));
         }
 
+        if (!empty($this->items[0]->columns_count)) $this->columnsCount = max(2, min(6, (int) $this->items[0]->columns_count));
         $this->bannerHtml = \UAServer\Component\UAFlipBook\Administrator\Model\Project::bannerHtml();
         $this->allProjectsUrl = \UAServer\Component\UAFlipBook\Administrator\Model\Project::allProjectsUrl();
         parent::display($tpl);
