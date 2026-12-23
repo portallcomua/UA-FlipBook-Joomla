@@ -119,18 +119,28 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                 </div>
                 <input type="hidden" data-cover-pdf-url value="<?php echo htmlspecialchars($this->previewPdfUrl, ENT_QUOTES, 'UTF-8'); ?>">
 
+                <details class="mb-3">
+                    <summary><?php echo Text::_('COM_UAFLIPBOOK_ADVANCED_SOURCES'); ?></summary>
+                    <div class="pt-3">
                 <label><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></label>
                 <textarea class="form-control mb-2" name="folders" rows="3" placeholder="images/pdf/fridges&#10;images/catalogs/fridges"><?php echo htmlspecialchars(implode("\n", $folders), ENT_QUOTES, 'UTF-8'); ?></textarea>
                 <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS_HELP'); ?></div>
                 <label><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS'); ?></label>
                 <textarea class="form-control mb-2" name="external_urls" rows="3" placeholder="https://example.com/catalog.pdf"></textarea>
                 <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS_HELP'); ?></div>
+                    </div>
+                </details>
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
                     <a class="btn btn-outline-primary btn-sm" href="<?php echo Route::_('index.php?option=com_uaflipbook'); ?>"><?php echo Text::_('COM_UAFLIPBOOK_FIND_ALL_PDFS'); ?></a>
                     <span class="small text-muted"><?php echo Text::sprintf('COM_UAFLIPBOOK_FOUND_PDFS', count($this->availableFiles)); ?></span>
                 </div>
-                <label><?php echo Text::_('COM_UAFLIPBOOK_FILES'); ?></label>
-                <textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                <details class="mb-3">
+                    <summary><?php echo Text::_('COM_UAFLIPBOOK_MANUAL_FILES'); ?></summary>
+                    <div class="pt-3">
+                        <label><?php echo Text::_('COM_UAFLIPBOOK_FILES'); ?></label>
+                        <textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                    </div>
+                </details>
                 <?php if ($this->availableFiles): ?>
                     <details class="mb-3" open>
                         <summary><?php echo Text::_('COM_UAFLIPBOOK_SELECT_FILES'); ?> (<?php echo count($this->availableFiles); ?>)</summary>
