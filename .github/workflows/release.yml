@@ -16,13 +16,19 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.1'
+      - name: Install PDF text extraction dependency
+        run: |
+          set -euo pipefail
+          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+          mkdir -p component/admin/vendor
+          cp -R vendor/. component/admin/vendor/
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - name: Validate PHP, JavaScript and all XML manifests
         run: |
           set -euo pipefail
-          find component plugin-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          find component plugin-content plugin-finder -name '*.php' -print0 | xargs -0 -r -n1 php -l
           node --check component/media/js/flipbook.js
           node --check component/media/js/cover-picker.js
           node --check component/media/js/catalog-covers.js
@@ -35,19 +41,21 @@ jobs:
           $plugin = simplexml_load_file('plugin-content/uaflipbook/uaflipbook.xml');
           $feed = simplexml_load_file('updates.xml');
           $json = json_decode(file_get_contents('version.json'), true, 512, JSON_THROW_ON_ERROR);
-          if (!$component || !$plugin || !$feed || count($feed->update) !== 2) {
+          $finder = simplexml_load_file('plugin-finder/uaflipbooksearch.xml');
+          if (!$component || !$plugin || !$finder || !$feed || count($feed->update) !== 3) {
               throw new RuntimeException('Missing component/plugin manifests or two update-feed entries.');
           }
           $version = (string) $component->version;
           if (!isset($component->files) || (string) $component->files['folder'] !== 'site' || isset($component->site)) {
               throw new RuntimeException('Frontend files must be declared in the root <files folder="site"> manifest section.');
           }
-          if ((string) $plugin->version !== $version || ($json['version'] ?? '') !== $version) {
+          if ((string) $plugin->version !== $version || (string) $finder->version !== $version || ($json['version'] ?? '') !== $version) {
               throw new RuntimeException('Component, plugin and version.json versions must match.');
           }
           $expected = [
               'com_uaflipbook' => ['component', 'administrator', null, "UA-FlipBook-Joomla-$version.zip"],
               'uaflipbook' => ['plugin', 'site', 'content', "plg_content_uaflipbook-$version.zip"],
+              'uaflipbooksearch' => ['plugin', 'site', 'finder', "plg_finder_uaflipbooksearch-$version.zip"],
           ];
           foreach ($feed->update as $update) {
               $element = (string) $update->element;
@@ -76,7 +84,7 @@ jobs:
               throw new RuntimeException('version.json package URL does not match the component release.');
           }
           $feedXml = file_get_contents('updates.xml');
-          if (substr_count($feedXml, '</infourl>') !== 2 || str_contains($feedXml, '</infour>')) {
+          if (substr_count($feedXml, '</infourl>') !== 3 || str_contains($feedXml, '</infour>')) {
               throw new RuntimeException('Update feed contains invalid infourl closing tags.');
           }
           $adminController = file_get_contents('component/admin/src/Controller/DisplayController.php');
@@ -84,6 +92,7 @@ jobs:
           $installerScript = file_get_contents('component/script.php');
           $catalogView = file_get_contents('component/site/src/View/Catalogs/HtmlView.php');
           $pluginSource = file_get_contents('plugin-content/uaflipbook/src/Extension/Uaflipbook.php');
+          $finderSource = file_get_contents('plugin-finder/src/Extension/Uaflipbook.php');
           if (str_contains($adminController, "client_id') . '=1'") || str_contains($dashboardView, "client_id') . ' = 1'")) {
               throw new RuntimeException('Component extension lookups must use client_id 0.');
           }
@@ -112,6 +121,12 @@ jobs:
                   }
               }
           }
+          if (!str_contains($installerScript, "quoteName('pdf_titles')") || !str_contains($installerScript, "quoteName('columns_count')") || !str_contains($installerScript, "quoteName('cover_file')")) {
+              throw new RuntimeException('Catalogue display settings and custom PDF title migrations are required.');
+          }
+          if (!str_contains($finderSource, 'Smalot\\\\PdfParser\\\\Parser') || !str_contains($finderSource, 'parseFile') || !str_contains($finderSource, 'getText')) {
+              throw new RuntimeException('Smart Search plugin must extract PDF text before indexing.');
+          }
           if (!is_file('component/site/tmpl/catalog/default.xml') || !is_file('component/site/tmpl/catalogs/default.xml')) {
               throw new RuntimeException('Native Joomla menu item layout metadata is missing.');
           }
@@ -134,6 +149,7 @@ jobs:
           VERSION="$(php -r '$x=simplexml_load_file("component/uaflipbook.xml"); echo (string)$x->version;')"
           mkdir -p build/com_uaflipbook
           cp -R component/. build/com_uaflipbook/
+          test -f build/com_uaflipbook/admin/vendor/autoload.php
           (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
           unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
           test -f build/com_uaflipbook/uaflipbook.xml
@@ -146,6 +162,11 @@ jobs:
           unzip -t "plg_content_uaflipbook-$VERSION.zip"
           test -f build/plg_content_uaflipbook/uaflipbook.xml
           test "$(php -r '$x=simplexml_load_file("build/plg_content_uaflipbook/uaflipbook.xml"); echo (string)$x->version;')" = "$VERSION"
+          mkdir -p build/plg_finder_uaflipbooksearch
+          cp -R plugin-finder/. build/plg_finder_uaflipbooksearch/
+          (cd build/plg_finder_uaflipbooksearch && zip -qr "../../plg_finder_uaflipbooksearch-$VERSION.zip" .)
+          unzip -t "plg_finder_uaflipbooksearch-$VERSION.zip"
+          test -f build/plg_finder_uaflipbooksearch/uaflipbooksearch.xml
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Publish or update GitHub Release
         uses: softprops/action-gh-release@v2
@@ -155,6 +176,7 @@ jobs:
           files: |
             UA-FlipBook-Joomla-${{ steps.package.outputs.version }}.zip
             plg_content_uaflipbook-${{ steps.package.outputs.version }}.zip
+            plg_finder_uaflipbooksearch-${{ steps.package.outputs.version }}.zip
           make_latest: true
           fail_on_unmatched_files: true
         env:
@@ -165,13 +187,14 @@ jobs:
           VERSION="${{ steps.package.outputs.version }}"
           COMPONENT_SHA="$(sha256sum "UA-FlipBook-Joomla-$VERSION.zip" | awk '{print $1}')"
           PLUGIN_SHA="$(sha256sum "plg_content_uaflipbook-$VERSION.zip" | awk '{print $1}')"
-          COMPONENT_SHA="$COMPONENT_SHA" PLUGIN_SHA="$PLUGIN_SHA" python3 <<'PY'
+          FINDER_SHA="$(sha256sum "plg_finder_uaflipbooksearch-$VERSION.zip" | awk '{print $1}')"
+          COMPONENT_SHA="$COMPONENT_SHA" PLUGIN_SHA="$PLUGIN_SHA" FINDER_SHA="$FINDER_SHA" python3 <<'PY'
           import os
           import xml.etree.ElementTree as ET
           path = "updates.xml"
           tree = ET.parse(path)
           root = tree.getroot()
-          checksums = {"com_uaflipbook": os.environ["COMPONENT_SHA"], "uaflipbook": os.environ["PLUGIN_SHA"]}
+          checksums = {"com_uaflipbook": os.environ["COMPONENT_SHA"], "uaflipbook": os.environ["PLUGIN_SHA"], "uaflipbooksearch": os.environ["FINDER_SHA"]}
           for update in root.findall("update"):
               element = update.findtext("element", "").strip()
               if element in checksums:
