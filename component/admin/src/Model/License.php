@@ -88,8 +88,8 @@ final class License
                 'domain' => $domain,
             ];
             $response = HttpFactory::getHttp()->post(
-                self::API . '/license/status',
-                $payload,
+                self::API . '/status?' . http_build_query($payload),
+                ['Accept' => 'application/json'],
                 ['Accept' => 'application/json'],
                 12
             );
@@ -99,8 +99,7 @@ final class License
                 $allowed = ['', '0', 'production', 'live', 'whitelist', 'manual', 'gift', 'privat_konvert', 'privat'];
                 $state = strtolower((string) ($data['status'] ?? $data['state'] ?? ''));
                 $activeState = in_array($state, ['active', 'valid', 'paid', 'premium', 'whitelist', 'manual', 'gift', 'privat_konvert'], true);
-                $valid = in_array($environment, $allowed, true)
-                    && (!empty($data['valid']) || !empty($data['premium']) || $activeState);
+                $specialEnvironment = in_array($environment, ['whitelist', 'manual', 'gift', 'privat_konvert', 'privat'], true);\n                $valid = in_array($environment, $allowed, true)\n                    && (!empty($data['valid']) || !empty($data['premium']) || $activeState || $specialEnvironment);
                 return self::writeCache($cacheName, [
                     'valid' => $valid,
                     'status' => $state ?: ($valid ? 'active' : 'free'),
