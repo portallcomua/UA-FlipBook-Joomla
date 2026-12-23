@@ -1,0 +1,6 @@
+<?php
+defined('_JEXEC') or die;use Joomla\CMS\Router\Route;use Joomla\CMS\Language\Text;
+?>
+<div class="uaflipbook-catalog uafb-category-list"><header class="uafb-heading"><h1><?php echo Text::_('COM_UAFLIPBOOK_ALL_CATALOGS');?></h1></header>
+<div class="uafb-category-grid"><?php foreach($this->items as $item):?><article class="uafb-category-card"><div class="uafb-category-icon" aria-hidden="true">▤</div><h2><?php echo htmlspecialchars($item->title,ENT_QUOTES,'UTF-8');?></h2><?php if($item->description):?><p><?php echo htmlspecialchars($item->description,ENT_QUOTES,'UTF-8');?></p><?php endif;?><a class="uafb-open-category" href="<?php echo Route::_('index.php?option=com_uaflipbook&view=catalog&id='.(int)$item->id);?>"><?php echo Text::_('COM_UAFLIPBOOK_OPEN_CATALOG');?></a></article><?php endforeach;?>
+<?php if(!$this->items):?><p><?php echo Text::_('COM_UAFLIPBOOK_NO_CATALOGS');?></p><?php endif;?></div></div>
