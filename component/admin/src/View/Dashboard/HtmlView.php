@@ -107,6 +107,7 @@ class HtmlView extends BaseHtmlView
             }
         }
         sort($this->availableFiles, SORT_NATURAL | SORT_FLAG_CASE);
+        $root = realpath(JPATH_ROOT);
         $previewCandidates = [];
         if ($this->editItem) {
             $previewCandidates = json_decode((string) $this->editItem->files, true) ?: [];
@@ -117,7 +118,7 @@ class HtmlView extends BaseHtmlView
                 $base = realpath(JPATH_ROOT . '/' . $folder);
                 if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) continue;
                 try {
-                    $iterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($base, \\FilesystemIterator::SKIP_DOTS));
+                    $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
                     foreach ($iterator as $entry) {
                         $real = $entry->getRealPath();
                         if ($entry->isFile() && $real && strtolower($entry->getExtension()) === 'pdf'
@@ -125,7 +126,7 @@ class HtmlView extends BaseHtmlView
                             $previewCandidates[] = str_replace(JPATH_ROOT . DIRECTORY_SEPARATOR, '', $real);
                         }
                     }
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     // Ignore inaccessible folders in the cover picker.
                 }
             }
