@@ -90,6 +90,8 @@ class HtmlView extends BaseHtmlView
         $this->checkoutUrl = \UAServer\Component\UAFlipBook\Administrator\Model\License::checkoutUrl();
         $this->privatUrl = \UAServer\Component\UAFlipBook\Administrator\Model\License::privatUrl();
         $this->price = \UAServer\Component\UAFlipBook\Administrator\Model\License::price();
+        $this->bannerHtml = \UAServer\\Component\\UAFlipBook\\Administrator\\Model\\Project::bannerHtml();
+        $this->allProjectsUrl = \UAServer\\Component\\UAFlipBook\\Administrator\\Model\\Project::allProjectsUrl();
         $this->freeCatalogsRemaining = max(0, 2 - $this->catalogCount);
         parent::display($tpl);
     }
