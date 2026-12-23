@@ -17,17 +17,15 @@ jobs:
           mkdir -p /tmp/uaf-112/component /tmp/uaf-112/plugin
           unzip -q UA-FlipBook-Joomla-1.1.2.zip -d /tmp/uaf-112/component
           unzip -q plg_content_uaflipbook-1.1.2.zip -d /tmp/uaf-112/plugin
-          echo '=== ARCHIVE VERSIONS ==='
-          grep -m1 '<version>' /tmp/uaf-112/component/uaflipbook.xml
-          grep -m1 '<version>' /tmp/uaf-112/plugin/uaflipbook.xml
-          echo '=== COMPONENT FILE DIFFERENCES (current vs archive) ==='
-          diff -qr component /tmp/uaf-112/component | head -n 160 || true
-          echo '=== PLUGIN FILE DIFFERENCES (current vs archive) ==='
-          diff -qr plugin-content/uaflipbook /tmp/uaf-112/plugin | head -n 100 || true
-          echo '=== PHP SYNTAX CHECK ==='
-          find /tmp/uaf-112/component /tmp/uaf-112/plugin -name '*.php' -print0 | xargs -0 -r -n1 php -l
-          echo '=== XML CHECK ==='
-          find /tmp/uaf-112/component /tmp/uaf-112/plugin -name '*.xml' -print0 | while IFS= read -r -d '' f; do
-            php -r '$x=simplexml_load_file($argv[1]); if (!$x) { fwrite(STDERR, "Invalid XML: ".$argv[1].PHP_EOL); exit(1); }' "$f"
+          for f in admin/services/provider.php admin/src/Model/License.php admin/src/Model/Project.php admin/src/View/Dashboard/HtmlView.php script.php site/services/provider.php uaflipbook.xml; do
+            echo "=== COMPONENT DIFF: $f ==="
+            diff -u "component/$f" "/tmp/uaf-112/component/$f" || true
           done
-          echo 'Archive comparison and syntax checks passed.'
+          echo '=== PLUGIN MANIFEST DIFF ==='
+          diff -u plugin-content/uaflipbook/uaflipbook.xml /tmp/uaf-112/plugin/uaflipbook.xml || true
+          echo '=== ARCHIVE COMPONENT MANIFEST ==='
+          cat /tmp/uaf-112/component/uaflipbook.xml
+          echo '=== ARCHIVE PLUGIN MANIFEST ==='
+          cat /tmp/uaf-112/plugin/uaflipbook.xml
+          echo '=== NEW ARCHIVE FILES ==='
+          find /tmp/uaf-112/component -type f | sort
