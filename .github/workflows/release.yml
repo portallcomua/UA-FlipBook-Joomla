@@ -124,7 +124,7 @@ jobs:
           if (!str_contains($installerScript, "quoteName('pdf_titles')") || !str_contains($installerScript, "quoteName('columns_count')") || !str_contains($installerScript, "quoteName('cover_file')")) {
               throw new RuntimeException('Catalogue display settings and custom PDF title migrations are required.');
           }
-          if (!str_contains($finderSource, 'Smalot\\PdfParser\\Parser') || !str_contains($finderSource, 'parseFile') || !str_contains($finderSource, 'getText')) {
+          if (!str_contains($finderSource, 'Smalot\PdfParser\Parser') || !str_contains($finderSource, 'parseFile') || !str_contains($finderSource, 'getText')) {
               throw new RuntimeException('Smart Search plugin must extract PDF text before indexing.');
           }
           if (!is_file('component/site/tmpl/catalog/default.xml') || !is_file('component/site/tmpl/catalogs/default.xml')) {
