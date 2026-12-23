@@ -39,6 +39,7 @@ jobs:
           cp package/build/pdf.worker.mjs ./pdf.worker.mjs
           rm -rf package pdfjs-dist-4.10.38.tgz
       - name: Build package
+        id: package
         run: |
           set -euo pipefail
           VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\1#p' component/uaflipbook.xml | head -1)"
@@ -46,14 +47,14 @@ jobs:
           cp -R component/. build/com_uaflipbook/
           (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
           unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Publish or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v\${{ env.VERSION }}
-          name: UA FlipBook Joomla \${{ env.VERSION }}
-          files: UA-FlipBook-Joomla-\${{ env.VERSION }}.zip
+          tag_name: v${{ steps.get_version.outputs.version }}
+          name: UA FlipBook Joomla ${{ steps.get_version.outputs.version }}
+          files: UA-FlipBook-Joomla-${{ steps.get_version.outputs.version }}.zip
           make_latest: true
           fail_on_unmatched_files: true
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
