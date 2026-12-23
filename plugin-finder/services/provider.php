@@ -13,7 +13,7 @@ return new class implements ServiceProviderInterface {
     public function register(Container $container): void
     {
         $container->set(PluginInterface::class, static function (Container $container) {
-            $plugin = new Uaflipbook((array) PluginHelper::getPlugin('finder', 'uaflipbook'));
+            $plugin = new Uaflipbook((array) PluginHelper::getPlugin('finder', 'uaflipbooksearch'));
             $plugin->setApplication(Factory::getApplication());
             $plugin->setDatabase($container->get(DatabaseInterface::class));
             return $plugin;
