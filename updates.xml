@@ -16,7 +16,7 @@
     </tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
-    <sha256>8191939670b894191e62fd5e751289296209cee6695c9d169b6efb4d07a6e4a4</sha256>
+    <sha256>9097a9d28fac909dc48fb6d7b4b170b6efe3c0a14eb90b3a7f2683df84ae4844</sha256>
   </update>
   <update>
     <name>UA FlipBook Content Plugin</name>
@@ -35,7 +35,7 @@
     </tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
-    <sha256>414c3cbd2706d9c207c2f20106a3781de26f78b322a978cb20711df8de94f8e7</sha256>
+    <sha256>fa36a106751723bedfd24d2df8e3105168c3998a15d02f18555c2e5ef98a517c</sha256>
   </update>
   <update>
     <name>UA FlipBook Smart Search</name>
@@ -49,9 +49,11 @@
     <downloads>
       <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.0/plg_finder_uaflipbooksearch-1.2.0.zip</downloadurl>
     </downloads>
-    <tags><tag>stable</tag></tags>
+    <tags>
+      <tag>stable</tag>
+    </tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
-    <sha256></sha256>
+    <sha256>1b7feed9c982bff4560d3950e3def4cd8f612ac1d22481089d6bf2aa3b78c140</sha256>
   </update>
 </updates>
