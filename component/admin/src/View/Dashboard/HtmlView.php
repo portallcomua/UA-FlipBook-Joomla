@@ -37,7 +37,7 @@ class HtmlView extends BaseHtmlView
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('element') . ' = ' . $db->quote('com_uaflipbook'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . ' = 1');
+            ->where($db->quoteName('client_id') . ' = 0');
         $db->setQuery($versionQuery);
         $manifestCache = json_decode((string) $db->loadResult(), true) ?: [];
         $this->version = (string) ($manifestCache['version'] ?? $this->version);
