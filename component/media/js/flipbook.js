@@ -155,12 +155,18 @@
             button.setAttribute('aria-label', documentItem.title);
             button.addEventListener('click', () => openBook(documentItem));
             const heading = document.createElement('h3');
-            heading.textContent = documentItem.title;
+            const titleLink = document.createElement('a');
+            titleLink.href = documentItem.url;
+            titleLink.target = '_blank';
+            titleLink.rel = 'noopener';
+            titleLink.textContent = documentItem.title;
+            titleLink.setAttribute('aria-label', documentItem.title + ' — PDF');
+            heading.append(titleLink);
             card.append(button, heading);
             grid.append(card);
 
             renderCover(documentItem).then((canvas) => {
-                if (button.isConnected) button.replaceChildren(canvas.cloneNode(true));
+                if (button.isConnected) button.replaceChildren(canvas);
             }).catch(() => {
                 if (button.isConnected) button.textContent = message('pdfLabel', 'PDF');
             });
