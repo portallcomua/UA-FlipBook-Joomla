@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS `#__uaflipbook_catalogs` (
   `description` text NULL,
   `folders` mediumtext NOT NULL,
   `files` mediumtext NOT NULL,
+  `preview_page` int unsigned NOT NULL DEFAULT 1,
   `created` datetime NOT NULL,
   `modified` datetime NOT NULL,
   PRIMARY KEY (`id`)
