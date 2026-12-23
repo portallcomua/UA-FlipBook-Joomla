@@ -101,7 +101,7 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
                     <tr>
                         <td><?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><?php echo htmlspecialchars(implode(', ', json_decode((string) $item->folders, true) ?: []), ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo (int) ($this->pdfCounts[$item->id] ?? count(json_decode((string) $item->files, true) ?: [])); ?> / <?php echo $pro ? '∞' : '10'; ?></td>
+                        <td><?php $itemPdfCount = (int) ($this->pdfCounts[$item->id] ?? count(json_decode((string) $item->files, true) ?: [])); ?><?php if ($pro): ?><?php echo Text::sprintf('COM_UAFLIPBOOK_PDF_USED_PRO', $itemPdfCount); ?><?php else: ?><?php echo Text::sprintf('COM_UAFLIPBOOK_PDF_REMAINING', max(0, 10 - $itemPdfCount), $itemPdfCount); ?><?php endif; ?></td>
                         <td><?php echo htmlspecialchars($item->created, ENT_QUOTES, 'UTF-8'); ?></td>
                         <td>
                             <a class="btn btn-sm btn-outline-primary" href="<?php echo Route::_('index.php?option=com_uaflipbook&edit_id=' . (int) $item->id); ?>"><?php echo Text::_('COM_UAFLIPBOOK_EDIT'); ?></a>
