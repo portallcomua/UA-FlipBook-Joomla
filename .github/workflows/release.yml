@@ -147,6 +147,18 @@ jobs:
           test -f build/plg_content_uaflipbook/uaflipbook.xml
           test "$(php -r '$x=simplexml_load_file("build/plg_content_uaflipbook/uaflipbook.xml"); echo (string)$x->version;')" = "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Publish or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.package.outputs.version }}
+          name: UA FlipBook Joomla ${{ steps.package.outputs.version }}
+          files: |
+            UA-FlipBook-Joomla-${{ steps.package.outputs.version }}.zip
+            plg_content_uaflipbook-${{ steps.package.outputs.version }}.zip
+          make_latest: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Generate update checksums and publish update feed
         run: |
           set -euo pipefail
@@ -177,15 +189,3 @@ jobs:
             git commit -m "chore: add SHA-256 checksums for UA FlipBook $VERSION"
             git push origin HEAD:main
           fi
-      - name: Publish or update GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.package.outputs.version }}
-          name: UA FlipBook Joomla ${{ steps.package.outputs.version }}
-          files: |
-            UA-FlipBook-Joomla-${{ steps.package.outputs.version }}.zip
-            plg_content_uaflipbook-${{ steps.package.outputs.version }}.zip
-          make_latest: true
-          fail_on_unmatched_files: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
