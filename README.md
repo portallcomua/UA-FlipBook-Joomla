@@ -8,3 +8,12 @@ System → Manage → Plugins. In an article, insert `{uaflipbook id=1}` (replac
 1 with the catalog ID shown in Components → UA FlipBook). The same tag can be
 placed between paragraphs. The component's Preview link opens the public
 frontend, not the administrator view.
+
+
+## Joomla Smart Search and Google indexing
+
+The release includes the **Smart Search - UA FlipBook** finder plugin. Install the component, then install and enable the companion asset `plg_finder_uaflipbooksearch-VERSION.zip` once. In Components → Smart Search, run **Index**. The plugin extracts text from selected, text-based PDFs and adds it to Joomla's native Finder index; changes to catalog records trigger reindex events. Image-only/scanned PDFs require OCR before their text can be searched.
+
+PDF cards are rendered in server HTML with direct links to the original PDF files. Google can index public PDF files natively when the server serves them as `application/pdf` and robots rules do not block crawling. The component does not guarantee indexing or ranking by Google.
+
+Each catalogue supports custom display titles for PDFs, a chosen cover PDF and cover page, 2–6 columns, and Cards / Magazine / List layouts. The frontend does not add a separate search box; document search is handled by Joomla Smart Search.
