@@ -7,14 +7,16 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
+    private const VERSION = '1.1.1';
+
     public function install(InstallerAdapter $adapter): bool
     {
-        return $this->schema();
+        return $this->schema() && $this->syncMenuLabel();
     }
 
     public function update(InstallerAdapter $adapter): bool
     {
-        return $this->schema();
+        return $this->schema() && $this->syncMenuLabel();
     }
 
     private function schema(): bool
@@ -32,6 +34,33 @@ class com_uaflipbookInstallerScript
             PRIMARY KEY (' . $db->quoteName('id') . ')
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
         $db->setQuery($sql)->execute();
+        return true;
+    }
+
+    private function syncMenuLabel(): bool
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = $db->getQuery(true)
+            ->select($db->quoteName('extension_id'))
+            ->from($db->quoteName('#__extensions'))
+            ->where($db->quoteName('element') . ' = ' . $db->quote('com_uaflipbook'))
+            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
+            ->where($db->quoteName('client_id') . ' = 1');
+        $db->setQuery($query);
+        $extensionId = (int) $db->loadResult();
+        if (!$extensionId) {
+            return true;
+        }
+
+        $update = $db->getQuery(true)
+            ->update($db->quoteName('#__menu'))
+            ->set($db->quoteName('title') . ' = ' . $db->quote('UA FlipBook v' . self::VERSION))
+            ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v' . str_replace('.', '-', self::VERSION)))
+            ->where($db->quoteName('component_id') . ' = ' . $extensionId)
+            ->where($db->quoteName('client_id') . ' = 1')
+            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
+            ->where($db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_uaflipbook'));
+        $db->setQuery($update)->execute();
         return true;
     }
 }
