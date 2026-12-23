@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS `#__uaflipbook_catalogs` (
   `folders` mediumtext NOT NULL,
   `files` mediumtext NOT NULL,
   `preview_page` int unsigned NOT NULL DEFAULT 1,
+  `pdf_titles` mediumtext NULL,
+  `columns_count` tinyint unsigned NOT NULL DEFAULT 3,
+  `display_mode` varchar(20) NOT NULL DEFAULT 'grid',
+  `cover_file` varchar(500) NULL,
   `created` datetime NOT NULL,
   `modified` datetime NOT NULL,
   PRIMARY KEY (`id`)
