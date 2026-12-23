@@ -13,7 +13,7 @@ class HtmlView extends BaseHtmlView
     public string $checkoutUrl = '';
     public string $privatUrl = '';
     public string $price = '';
-    public string $version = '1.0.6';
+    public string $version = '1.1.1';
     public ?object $editItem = null;
     public array $availableFiles = [];
     public int $pdfCount = 0;
@@ -32,6 +32,15 @@ class HtmlView extends BaseHtmlView
         }
 
         $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $versionQuery = $db->getQuery(true)
+            ->select($db->quoteName('manifest_cache'))
+            ->from($db->quoteName('#__extensions'))
+            ->where($db->quoteName('element') . ' = ' . $db->quote('com_uaflipbook'))
+            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
+            ->where($db->quoteName('client_id') . ' = 1');
+        $db->setQuery($versionQuery);
+        $manifestCache = json_decode((string) $db->loadResult(), true) ?: [];
+        $this->version = (string) ($manifestCache['version'] ?? $this->version);
         $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->order('title ASC'));
         $this->items = (array) $db->loadObjectList();
         $this->catalogCount = count($this->items);
