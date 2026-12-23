@@ -3,6 +3,7 @@ defined('_JEXEC') or die;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Uri\Uri;
 
 $pro = !empty($this->license['valid']);
 $edit = $this->editItem;
