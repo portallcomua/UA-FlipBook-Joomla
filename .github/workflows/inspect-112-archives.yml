@@ -1,0 +1,25 @@
+name: Inspect uploaded 1.1.2 archives
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-112-archives.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: List archive contents and validate packages
+        run: |
+          set -euo pipefail
+          echo '=== COMPONENT ARCHIVE ==='
+          unzip -t UA-FlipBook-Joomla-1.1.2.zip
+          unzip -Z1 UA-FlipBook-Joomla-1.1.2.zip | sed -n '1,240p'
+          echo '=== PLUGIN ARCHIVE ==='
+          unzip -t plg_content_uaflipbook-1.1.2.zip
+          unzip -Z1 plg_content_uaflipbook-1.1.2.zip | sed -n '1,160p'
+          echo '=== ARCHIVE ROOTS ==='
+          unzip -Z1 UA-FlipBook-Joomla-1.1.2.zip | awk -F/ 'NF>1{print $1}' | sort -u
+          unzip -Z1 plg_content_uaflipbook-1.1.2.zip | awk -F/ 'NF>1{print $1}' | sort -u
