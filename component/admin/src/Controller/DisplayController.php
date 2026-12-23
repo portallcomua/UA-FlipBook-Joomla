@@ -44,7 +44,7 @@ class DisplayController extends BaseController
     private function downloadExternalPdf(string $url): string
     {
         if (!function_exists('curl_init')) {
-            throw new \RuntimeException('PHP cURL is required.');
+            throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_CURL_REQUIRED'));
         }
         $maxBytes = 52428800;
         $currentUrl = trim($url);
@@ -55,33 +55,33 @@ class DisplayController extends BaseController
                 || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
                 || (isset($parts['port']) && (int) $parts['port'] !== 443)
                 || str_contains((string) $parts['host'], '%')) {
-                throw new \RuntimeException('Only public HTTPS URLs on port 443 are allowed.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_HTTPS_ONLY'));
             }
             $host = strtolower(rtrim((string) $parts['host'], '.'));
             if (filter_var($host, FILTER_VALIDATE_IP)) {
-                throw new \RuntimeException('Use a public hostname, not an IP address.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_HOSTNAME_REQUIRED'));
             }
             $records = @dns_get_record($host, DNS_A | DNS_AAAA);
             if (!is_array($records) || !$records) {
-                throw new \RuntimeException('The PDF host could not be resolved.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_DNS_FAILED'));
             }
             $ipv4 = [];
             foreach ($records as $record) {
                 $address = $record['ip'] ?? ($record['ipv6'] ?? '');
                 if (!$address) continue;
                 if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                    throw new \RuntimeException('The PDF host resolves to a private or reserved network.');
+                    throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_PRIVATE_HOST'));
                 }
                 if (isset($record['ip'])) $ipv4[] = $address;
             }
-            if (!$ipv4) throw new \RuntimeException('The PDF host has no public IPv4 address.');
+            if (!$ipv4) throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_IPV4_REQUIRED'));
 
             $temporary = tempnam(sys_get_temp_dir(), 'uafb-');
-            if ($temporary === false) throw new \RuntimeException('Could not create a temporary file.');
+            if ($temporary === false) throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_TEMP_FAILED'));
             $output = fopen($temporary, 'wb');
             if (!$output) {
                 @unlink($temporary);
-                throw new \RuntimeException('Could not open a temporary file.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_TEMP_OPEN_FAILED'));
             }
             $headers = [];
             $tooLarge = false;
@@ -122,7 +122,7 @@ class DisplayController extends BaseController
 
             if ($status >= 300 && $status < 400 && !empty($headers['location'])) {
                 @unlink($temporary);
-                if ($redirect === 3) throw new \RuntimeException('Too many PDF redirects.');
+                if ($redirect === 3) throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_TOO_MANY_REDIRECTS'));
                 $next = trim($headers['location']);
                 if (str_starts_with($next, '/')) $next = 'https://' . $host . $next;
                 elseif (str_starts_with($next, '//')) $next = 'https:' . $next;
@@ -131,11 +131,11 @@ class DisplayController extends BaseController
             }
             if ($tooLarge) {
                 @unlink($temporary);
-                throw new \RuntimeException('The PDF exceeds the 50 MB limit.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_TOO_LARGE'));
             }
             if ($ok === false || $status !== 200) {
                 @unlink($temporary);
-                throw new \RuntimeException('Download failed (HTTP ' . $status . '): ' . $curlError);
+                throw new \RuntimeException(Text::sprintf('COM_UAFLIPBOOK_IMPORT_DOWNLOAD_FAILED', $status, $curlError));
             }
             $size = (int) filesize($temporary);
             $signature = file_get_contents($temporary, false, null, 0, 5);
@@ -143,13 +143,13 @@ class DisplayController extends BaseController
             if ($size < 5 || $size > $maxBytes || $signature !== '%PDF-'
                 || !in_array($mime, ['application/pdf', 'application/octet-stream', 'binary/octet-stream'], true)) {
                 @unlink($temporary);
-                throw new \RuntimeException('The response is not a valid PDF.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_INVALID_PDF'));
             }
 
             $directory = JPATH_ROOT . '/images/flipbook';
             if (!is_dir($directory) && !Folder::create($directory)) {
                 @unlink($temporary);
-                throw new \RuntimeException('Could not create images/flipbook.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_FOLDER_FAILED'));
             }
             $urlPath = rawurldecode((string) (parse_url($currentUrl, PHP_URL_PATH) ?: 'catalog.pdf'));
             $baseName = preg_replace('/[^a-zA-Z0-9._-]+/', '-', basename($urlPath));
@@ -161,12 +161,12 @@ class DisplayController extends BaseController
             $destination = $directory . '/' . substr(hash('sha256', $url), 0, 12) . '-' . $baseName;
             if (!is_file($destination) && !rename($temporary, $destination)) {
                 @unlink($temporary);
-                throw new \RuntimeException('Could not save the imported PDF.');
+                throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_SAVE_FAILED'));
             }
             if (is_file($temporary)) @unlink($temporary);
             return 'images/flipbook/' . basename($destination);
         }
-        throw new \RuntimeException('External PDF import failed.');
+        throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_FAILED'));
     }
 
     private function countPdfs(array $files, array $folders): int
