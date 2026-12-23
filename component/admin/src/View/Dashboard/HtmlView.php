@@ -90,20 +90,34 @@ class HtmlView extends BaseHtmlView
             $this->editItem = $db->loadObject();
         }
 
+        // Find PDF files throughout the site, excluding private/system directories.
         $root = realpath(JPATH_ROOT);
-        foreach ([JPATH_ROOT . '/images/pdf', JPATH_ROOT . '/images/flipbook'] as $base) {
-            if (!is_dir($base)) continue;
+        if ($root) {
+            $excluded = ['administrator', 'cache', 'tmp', 'logs', '.git', 'vendor'];
             try {
-                $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
-                foreach ($iterator as $file) {
-                    if (!$file->isFile() || strtolower($file->getExtension()) !== 'pdf') continue;
-                    $real = $file->getRealPath();
-                    if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR)) {
-                        $this->availableFiles[] = str_replace(JPATH_ROOT . DIRECTORY_SEPARATOR, '', $real);
+                $directory = new \\RecursiveDirectoryIterator($root, \\FilesystemIterator::SKIP_DOTS);
+                $filter = new \\RecursiveCallbackFilterIterator($directory, static function ($current) use ($root, $excluded): bool {
+                    if ($current->isLink()) return false;
+                    if ($current->isDir()) {
+                        $realPath = $current->getRealPath();
+                        if (!$realPath || !str_starts_with($realPath, $root . DIRECTORY_SEPARATOR)) return false;
+                        $relative = ltrim(substr($realPath, strlen($root)), DIRECTORY_SEPARATOR);
+                        $first = explode(DIRECTORY_SEPARATOR, $relative)[0] ?? '';
+                        return !in_array(strtolower($first), $excluded, true);
                     }
-                    if (count($this->availableFiles) >= 500) break 2;
+                    return $current->isFile() && strtolower($current->getExtension()) === 'pdf';
+                });
+                $iterator = new \\RecursiveIteratorIterator($filter, \\RecursiveIteratorIterator::LEAVES_ONLY);
+                foreach ($iterator as $file) {
+                    if (!$file->isFile() || $file->isLink() || strtolower($file->getExtension()) !== 'pdf') continue;
+                    $real = $file->getRealPath();
+                    if ($real && str_starts_with($real, $root . DIRECTORY_SEPARATOR)) {
+                        $this->availableFiles[] = str_replace($root . DIRECTORY_SEPARATOR, '', $real);
+                    }
+                    if (count($this->availableFiles) >= 2000) break;
                 }
-            } catch (\Throwable $e) {
+            } catch (\\Throwable $e) {
+                // Ignore inaccessible directories and keep the admin usable.
             }
         }
         sort($this->availableFiles, SORT_NATURAL | SORT_FLAG_CASE);
