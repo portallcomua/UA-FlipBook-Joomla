@@ -27,12 +27,51 @@ jobs:
           find . -name '*.xml' -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
             php -r '$x=simplexml_load_file($argv[1]); if (!$x) { fwrite(STDERR, "Invalid XML: ".$argv[1].PHP_EOL); exit(1); }' "$f"
           done
-          php -r '$x=simplexml_load_file("updates.xml"); if (!$x || (string)$x->update->infourl === "") exit(1);'
-          VERSION="$(php -r '$x=simplexml_load_file("component/uaflipbook.xml"); echo (string)$x->version;')"
-          test "$(php -r '$x=simplexml_load_file("updates.xml"); echo (string)$x->update->version;')" = "$VERSION"
-          grep -q '"version": *"'"$VERSION"'"' version.json
-          grep -q "UA-FlipBook-Joomla-$VERSION.zip" updates.xml
-          grep -q "UA-FlipBook-Joomla-$VERSION.zip" version.json
+          php <<'PHP'
+          <?php
+          $component = simplexml_load_file('component/uaflipbook.xml');
+          $plugin = simplexml_load_file('plugin-content/uaflipbook/uaflipbook.xml');
+          $feed = simplexml_load_file('updates.xml');
+          $json = json_decode(file_get_contents('version.json'), true, 512, JSON_THROW_ON_ERROR);
+          if (!$component || !$plugin || !$feed || count($feed->update) !== 2) {
+              throw new RuntimeException('Missing component/plugin manifests or two update-feed entries.');
+          }
+          $version = (string) $component->version;
+          if ((string) $plugin->version !== $version || ($json['version'] ?? '') !== $version) {
+              throw new RuntimeException('Component, plugin and version.json versions must match.');
+          }
+          $expected = [
+              'com_uaflipbook' => ['component', 'administrator', null, "UA-FlipBook-Joomla-$version.zip"],
+              'uaflipbook' => ['plugin', 'site', 'content', "plg_content_uaflipbook-$version.zip"],
+          ];
+          foreach ($feed->update as $update) {
+              $element = (string) $update->element;
+              if (!isset($expected[$element])) {
+                  throw new RuntimeException("Unexpected update element: $element");
+              }
+              [$type, $client, $folder, $asset] = $expected[$element];
+              if ((string) $update->type !== $type
+                  || (string) $update->client !== $client
+                  || (string) $update->version !== $version
+                  || ($folder !== null && (string) $update->folder !== $folder)) {
+                  throw new RuntimeException("Incorrect Joomla update metadata for $element.");
+              }
+              $url = (string) $update->downloads->downloadurl;
+              if (!str_ends_with($url, "/releases/download/v$version/$asset")) {
+                  throw new RuntimeException("Incorrect direct release URL for $element: $url");
+              }
+              $pattern = (string) $update->targetplatform['version'];
+              foreach (['4.4.0', '5.0.0', '5.4.3', '6.0.0'] as $joomlaVersion) {
+                  if (!preg_match('#' . $pattern . '#', $joomlaVersion)) {
+                      throw new RuntimeException("Target platform regex rejects Joomla $joomlaVersion.");
+                  }
+              }
+          }
+          if (!str_ends_with((string) $json['package'], "/releases/download/v$version/UA-FlipBook-Joomla-$version.zip")) {
+              throw new RuntimeException('version.json package URL does not match the component release.');
+          }
+          echo "Update feed validated for component and plugin $version." . PHP_EOL;
+          PHP
       - name: Bundle local PDF.js
         run: |
           set -euo pipefail
@@ -52,10 +91,15 @@ jobs:
           cp -R component/. build/com_uaflipbook/
           (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
           unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
+          test -f build/com_uaflipbook/uaflipbook.xml
+          test -f build/com_uaflipbook/site/src/Controller/DisplayController.php
+          test "$(php -r '$x=simplexml_load_file("build/com_uaflipbook/uaflipbook.xml"); echo (string)$x->version;')" = "$VERSION"
           mkdir -p build/plg_content_uaflipbook
           cp -R plugin-content/uaflipbook/. build/plg_content_uaflipbook/
           (cd build/plg_content_uaflipbook && zip -qr "../../plg_content_uaflipbook-$VERSION.zip" .)
           unzip -t "plg_content_uaflipbook-$VERSION.zip"
+          test -f build/plg_content_uaflipbook/uaflipbook.xml
+          test "$(php -r '$x=simplexml_load_file("build/plg_content_uaflipbook/uaflipbook.xml"); echo (string)$x->version;')" = "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Publish or update GitHub Release
         uses: softprops/action-gh-release@v2
