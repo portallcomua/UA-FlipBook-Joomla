@@ -85,11 +85,11 @@ class HtmlView extends BaseHtmlView
         }
         sort($this->availableFiles, SORT_NATURAL | SORT_FLAG_CASE);
 
-        $this->license = \\UAServer\Component\UAFlipBook\Administrator\Model\License::status();
-        $this->licenseCredentials = \\UAServer\Component\UAFlipBook\Administrator\Model\License::credentials();
-        $this->checkoutUrl = \\UAServer\Component\UAFlipBook\Administrator\Model\License::checkoutUrl();
-        $this->privatUrl = \\UAServer\Component\UAFlipBook\Administrator\Model\License::privatUrl();
-        $this->price = \\UAServer\Component\UAFlipBook\Administrator\Model\License::price();
+        $this->license = \UAServer\Component\UAFlipBook\Administrator\Model\License::status();
+        $this->licenseCredentials = \UAServer\Component\UAFlipBook\Administrator\Model\License::credentials();
+        $this->checkoutUrl = \UAServer\Component\UAFlipBook\Administrator\Model\License::checkoutUrl();
+        $this->privatUrl = \UAServer\Component\UAFlipBook\Administrator\Model\License::privatUrl();
+        $this->price = \UAServer\Component\UAFlipBook\Administrator\Model\License::price();
         $this->freeCatalogsRemaining = max(0, 2 - $this->catalogCount);
         parent::display($tpl);
     }
