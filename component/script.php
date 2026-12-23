@@ -51,13 +51,13 @@ class com_uaflipbookInstallerScript
             if (!isset($columns[strtolower($column)])) {
                 try {
                     $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $definition)->execute();
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     // Recheck in case a concurrent request added the column.
                 }
                 $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
             }
             if (!isset($columns[strtolower($column)])) {
-                throw new \\RuntimeException('UA FlipBook database migration failed: ' . $column . ' column is missing.');
+                throw new \RuntimeException('UA FlipBook database migration failed: ' . $column . ' column is missing.');
             }
         }
         return true;
