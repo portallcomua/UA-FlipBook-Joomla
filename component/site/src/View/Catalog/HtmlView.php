@@ -29,11 +29,17 @@ class HtmlView extends BaseHtmlView
             throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_ERROR_CATALOG_NOT_FOUND'), 404);
         }
 
+        $document = Factory::getApplication()->getDocument();
+        $document->setTitle((string) $this->catalog->title);
+        if (trim((string) $this->catalog->description) !== '') {
+            $document->setDescription(strip_tags((string) $this->catalog->description));
+        }
         $folders = json_decode((string) $this->catalog->folders, true) ?: [];
         $files = json_decode((string) $this->catalog->files, true) ?: [];
         $found = [];
+        $titles = json_decode((string) ($this->catalog->pdf_titles ?? ''), true) ?: [];
         $root = realpath(JPATH_ROOT);
-        $add = static function (string $path) use (&$found, $root): void {
+        $add = static function (string $path) use (&$found, $root, $titles): void {
             $path = ltrim(str_replace('\\', '/', $path), '/');
             if (!$path || str_contains($path, '..') || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'pdf') return;
             $real = realpath(JPATH_ROOT . '/' . $path);
@@ -41,7 +47,7 @@ class HtmlView extends BaseHtmlView
             $found[$path] = [
                 'path' => $path,
                 'url' => rtrim(Uri::root(), '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $path))),
-                'title' => pathinfo($path, PATHINFO_FILENAME),
+                'title' => trim((string) ($titles[$path] ?? '')) !== '' ? trim((string) $titles[$path]) : pathinfo($path, PATHINFO_FILENAME),
                 'size' => (int) filesize($real),
             ];
         };
