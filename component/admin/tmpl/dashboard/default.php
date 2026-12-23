@@ -141,6 +141,7 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                         <textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
                     </div>
                 </details>
+                <input type="hidden" name="pdf_titles_json" value="<?php echo htmlspecialchars(json_encode($pdfTitles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8'); ?>" data-uafb-titles-json>
                 <?php if ($this->availableFiles): ?>
                     <details class="mb-3" open>
                         <summary><?php echo Text::_('COM_UAFLIPBOOK_SELECT_FILES'); ?> (<?php echo count($this->availableFiles); ?>)</summary>
@@ -154,7 +155,6 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                             <?php endforeach; ?>
                         </div>
                     </details>
-                    <input type="hidden" name="pdf_titles_json" value="<?php echo htmlspecialchars(json_encode($pdfTitles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8'); ?>" data-uafb-titles-json>
                     <div class="mt-3" data-uafb-selected-titles>
                         <h3 class="h6"><?php echo Text::_('COM_UAFLIPBOOK_CUSTOM_PDF_TITLES'); ?></h3>
                         <p class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_CUSTOM_PDF_TITLES_HELP'); ?></p>
