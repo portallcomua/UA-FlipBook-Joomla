@@ -18,7 +18,7 @@ class HtmlView extends BaseHtmlView
     public int $pdfCount = 0;
     public int $catalogCount = 0;
     public int $freeCatalogsRemaining = 2;
-    public array $licenseCredentials = [];
+    public array $licenseCredentials = [];\n    public array $pdfCounts = [];\n    public string $bannerHtml = '';\n    public string $allProjectsUrl = 'https://uaserver.pp.ua/';
 
     public function display($tpl = null): void
     {
@@ -27,7 +27,7 @@ class HtmlView extends BaseHtmlView
             throw new \RuntimeException('Not authorised', 403);
         }
 
-        $db = Factory::getDbo();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->order('title ASC'));
         $this->items = (array) $db->loadObjectList();
         $this->catalogCount = count($this->items);
@@ -53,7 +53,7 @@ class HtmlView extends BaseHtmlView
                     // Ignore inaccessible folders in the informational counter.
                 }
             }
-            $this->pdfCount += $count;
+            $this->pdfCount += $count;\n            $this->pdfCounts[(int) $item->id] = $count;
         }
 
         $editId = $app->getInput()->getInt('edit_id');
