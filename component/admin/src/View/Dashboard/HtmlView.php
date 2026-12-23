@@ -14,7 +14,7 @@ class HtmlView extends BaseHtmlView
     public string $checkoutUrl = '';
     public string $privatUrl = '';
     public string $price = '';
-    public string $version = '1.1.2';
+    public string $version = '1.1.3';
     public ?object $editItem = null;
     public array $availableFiles = [];
     public int $pdfCount = 0;
@@ -113,7 +113,7 @@ class HtmlView extends BaseHtmlView
             $editFolders = json_decode((string) $this->editItem->folders, true) ?: [];
             foreach ($this->availableFiles as $candidate) {
                 foreach ($editFolders as $folder) {
-                    $folder = trim(str_replace('\\\\', '/', (string) $folder), '/');
+                    $folder = trim(str_replace('\\', '/', (string) $folder), '/');
                     if ($folder !== '' && str_starts_with($candidate, $folder . '/')) {
                         $previewCandidates[] = $candidate;
                         break;
@@ -124,7 +124,7 @@ class HtmlView extends BaseHtmlView
         if (!$previewCandidates) $previewCandidates = $this->availableFiles;
         $root = realpath(JPATH_ROOT);
         foreach ($previewCandidates as $candidate) {
-            $candidate = ltrim(str_replace('\\\\', '/', (string) $candidate), '/');
+            $candidate = ltrim(str_replace('\\', '/', (string) $candidate), '/');
             if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') continue;
             $real = realpath(JPATH_ROOT . '/' . $candidate);
             if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && is_file($real) && is_readable($real)) {
