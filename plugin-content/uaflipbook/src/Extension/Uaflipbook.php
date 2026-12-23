@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace UAServer\\Plugin\\Content\\Uaflipbook\\Extension;
+namespace UAServer\Plugin\Content\Uaflipbook\Extension;
 
 defined('_JEXEC') or die;
 
-use Joomla\\CMS\\Factory;
-use Joomla\\CMS\\Plugin\\CMSPlugin;
-use Joomla\\CMS\\Uri\\Uri;
-use Joomla\\Database\\DatabaseInterface;
-use Joomla\\Event\\SubscriberInterface;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseInterface;
+use Joomla\Event\SubscriberInterface;
 
 final class Uaflipbook extends CMSPlugin implements SubscriberInterface
 {
@@ -50,7 +50,7 @@ final class Uaflipbook extends CMSPlugin implements SubscriberInterface
         }
 
         $article->text = preg_replace_callback(
-            '/\\{uaflipbook\\s+(?:id\\s*=\\s*)?(\\d+)\\s*\\}/i',
+            '/\{uaflipbook\s+(?:id\s*=\s*)?(\d+)\s*\}/i',
             static function (array $match): string {
                 $id = (int) $match[1];
                 if ($id < 1) {
@@ -65,7 +65,7 @@ final class Uaflipbook extends CMSPlugin implements SubscriberInterface
                         ->where($db->quoteName('id') . ' = ' . $id);
                     $db->setQuery($query);
                     $catalog = $db->loadObject();
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     return '<p class="alert alert-warning">UA FlipBook: catalog could not be loaded.</p>';
                 }
 
