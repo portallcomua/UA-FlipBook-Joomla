@@ -230,6 +230,18 @@ class DisplayController extends BaseController
             $this->paths($selectedText, true)
         )));
         $folders = $this->paths((string) $input->post->get('folders', '', 'RAW'), false);
+        $columnsCount = max(2, min(6, $input->post->getInt('columns_count', 3)));
+        $displayMode = $input->post->getCmd('display_mode', 'grid');
+        if (!in_array($displayMode, ['grid', 'list', 'magazine'], true)) $displayMode = 'grid';
+        $coverFile = trim(str_replace('\\\\', '/', $input->post->getString('cover_file')));
+        if (!in_array($coverFile, $files, true)) $coverFile = $files[0] ?? '';
+        $titleMap = json_decode((string) $input->post->get('pdf_titles_json', '', 'RAW'), true);
+        if (!is_array($titleMap)) $titleMap = [];
+        $cleanTitles = [];
+        foreach ($files as $file) {
+            $customTitle = trim(strip_tags((string) ($titleMap[$file] ?? '')));
+            if ($customTitle !== '') $cleanTitles[$file] = mb_substr($customTitle, 0, 190);
+        }
 
         $externalInput = (string) $input->post->get('external_urls', '', 'RAW');
         $externalUrls = array_values(array_unique(array_filter(array_map('trim', preg_split('/[\r\n]+/', $externalInput) ?: []))));
@@ -255,6 +267,10 @@ class DisplayController extends BaseController
             'folders' => json_encode($folders),
             'files' => json_encode($files),
             'preview_page' => $previewPage,
+            'pdf_titles' => json_encode($cleanTitles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'columns_count' => $columnsCount,
+            'display_mode' => $displayMode,
+            'cover_file' => $coverFile,
             'modified' => $now,
         ];
         if ($id) {
