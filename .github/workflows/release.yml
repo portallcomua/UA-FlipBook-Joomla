@@ -84,10 +84,10 @@ if (!isset($component->files) || (string) $component->files['folder'] !== 'site'
           if (str_contains($adminController, "client_id') . '=1'") || str_contains($dashboardView, "client_id') . ' = 1'")) {
               throw new RuntimeException('Component extension lookups must use client_id 0.');
           }
-          if (!preg_match("/client_id'\\) \\. ' = 0'/", $installerScript) || !preg_match("/client_id'\\) \\. ' = 1'/", $installerScript)) {
+          if (!str_contains($installerScript, "quoteName('client_id') . ' = 0'") || !str_contains($installerScript, "quoteName('client_id') . ' = 1'")) {
               throw new RuntimeException('Installer must use client_id 0 for extensions and client_id 1 for administrator menu rows.');
           }
-          if (stripos($pluginSource, "stripos($article->text, '{uaflipbook')") === false || !str_contains($pluginSource, 'Text::')) {
+          if (stripos($pluginSource, "stripos(\$article->text, '{uaflipbook')") === false || !str_contains($pluginSource, 'Text::')) {
               throw new RuntimeException('Content plugin case-insensitive tag detection or localized errors are missing.');
           }
           $requiredLanguageKeys = [
