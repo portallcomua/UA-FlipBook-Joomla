@@ -7,7 +7,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.1.4';
+    private const VERSION = '1.1.5';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -29,14 +29,23 @@ class com_uaflipbookInstallerScript
             ' . $db->quoteName('description') . ' text NULL,
             ' . $db->quoteName('folders') . ' mediumtext NOT NULL,
             ' . $db->quoteName('files') . ' mediumtext NOT NULL,
+            ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1,
             ' . $db->quoteName('created') . ' datetime NOT NULL,
             ' . $db->quoteName('modified') . ' datetime NOT NULL,
             PRIMARY KEY (' . $db->quoteName('id') . ')
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
         $db->setQuery($sql)->execute();
-        $columns = $db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs');
+        $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
         if (!isset($columns['preview_page'])) {
-            $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1')->execute();
+            try {
+                $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1')->execute();
+            } catch (\\Throwable $e) {
+                // Recheck below in case a concurrent request added the column.
+            }
+            $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
+        }
+        if (!isset($columns['preview_page'])) {
+            throw new \\RuntimeException('UA FlipBook database migration failed: preview_page column is missing.');
         }
         return true;
     }
