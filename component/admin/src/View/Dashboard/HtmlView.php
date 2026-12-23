@@ -95,8 +95,8 @@ class HtmlView extends BaseHtmlView
         if ($root) {
             $excluded = ['administrator', 'cache', 'tmp', 'logs', '.git', 'vendor'];
             try {
-                $directory = new \\RecursiveDirectoryIterator($root, \\FilesystemIterator::SKIP_DOTS);
-                $filter = new \\RecursiveCallbackFilterIterator($directory, static function ($current) use ($root, $excluded): bool {
+                $directory = new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS);
+                $filter = new \RecursiveCallbackFilterIterator($directory, static function ($current) use ($root, $excluded): bool {
                     if ($current->isLink()) return false;
                     if ($current->isDir()) {
                         $realPath = $current->getRealPath();
@@ -107,7 +107,7 @@ class HtmlView extends BaseHtmlView
                     }
                     return $current->isFile() && strtolower($current->getExtension()) === 'pdf';
                 });
-                $iterator = new \\RecursiveIteratorIterator($filter, \\RecursiveIteratorIterator::LEAVES_ONLY);
+                $iterator = new \RecursiveIteratorIterator($filter, \RecursiveIteratorIterator::LEAVES_ONLY);
                 foreach ($iterator as $file) {
                     if (!$file->isFile() || $file->isLink() || strtolower($file->getExtension()) !== 'pdf') continue;
                     $real = $file->getRealPath();
@@ -116,7 +116,7 @@ class HtmlView extends BaseHtmlView
                     }
                     if (count($this->availableFiles) >= 2000) break;
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 // Ignore inaccessible directories and keep the admin usable.
             }
         }
