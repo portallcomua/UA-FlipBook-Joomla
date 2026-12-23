@@ -3,12 +3,6 @@ declare(strict_types=1);
 
 defined('_JEXEC') or die;
 
-// Load the frontend default controller before Joomla's MVC dispatcher resolves it.
-$displayController = dirname(__DIR__) . '/src/Controller/DisplayController.php';
-if (is_file($displayController)) {
-    require_once $displayController;
-}
-
 use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface;
 use Joomla\CMS\Extension\ComponentInterface;
 use Joomla\CMS\Extension\MVCComponent;
@@ -17,6 +11,11 @@ use Joomla\CMS\Extension\Service\Provider\MVCFactory;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
+
+$displayController = dirname(__DIR__) . '/src/Controller/DisplayController.php';
+if (is_file($displayController)) {
+    require_once $displayController;
+}
 
 spl_autoload_register(static function (string $class): void {
     $prefix = 'UAServer\\Component\\UAFlipBook\\Site\\';
