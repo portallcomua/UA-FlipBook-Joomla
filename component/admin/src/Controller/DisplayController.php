@@ -233,7 +233,7 @@ class DisplayController extends BaseController
         $columnsCount = max(2, min(6, $input->post->getInt('columns_count', 3)));
         $displayMode = $input->post->getCmd('display_mode', 'grid');
         if (!in_array($displayMode, ['grid', 'list', 'magazine'], true)) $displayMode = 'grid';
-        $coverFile = trim(str_replace('\\\\', '/', $input->post->getString('cover_file')));
+        $coverFile = trim(str_replace('\\', '/', $input->post->getString('cover_file')));
         if (!in_array($coverFile, $files, true)) $coverFile = $files[0] ?? '';
         $titleMap = json_decode((string) $input->post->get('pdf_titles_json', '', 'RAW'), true);
         if (!is_array($titleMap)) $titleMap = [];
