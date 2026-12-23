@@ -27,7 +27,7 @@ class HtmlView extends BaseHtmlView
             $candidates = json_decode((string) $item->files, true) ?: [];
             $folders = json_decode((string) $item->folders, true) ?: [];
             foreach ($folders as $folder) {
-                $base = realpath(JPATH_ROOT . '/' . trim(str_replace('\\\\', '/', (string) $folder), '/'));
+                $base = realpath(JPATH_ROOT . '/' . trim(str_replace('\\', '/', (string) $folder), '/'));
                 if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) continue;
                 try {
                     $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
@@ -40,7 +40,7 @@ class HtmlView extends BaseHtmlView
                 } catch (\Throwable $e) {}
             }
             foreach ($candidates as $candidate) {
-                $candidate = ltrim(str_replace('\\\\', '/', (string) $candidate), '/');
+                $candidate = ltrim(str_replace('\\', '/', (string) $candidate), '/');
                 if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') continue;
                 $real = realpath(JPATH_ROOT . '/' . $candidate);
                 if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && is_file($real) && is_readable($real)) {
