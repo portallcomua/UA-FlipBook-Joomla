@@ -5,3 +5,32 @@
 @media(max-width:640px){.uafb-stage{gap:.25rem}.uafb-stage>button{min-width:32px;min-height:36px}.uafb-pages{max-width:calc(100vw - 76px)}.uafb-pages canvas{max-width:100%;max-height:75vh}.uafb-pages canvas:nth-child(2){display:none}}
 
 .uafb-category-cover{height:230px;display:flex;align-items:center;justify-content:center;background:#f3f4f6;border-radius:8px;margin-bottom:1rem;overflow:hidden}.uafb-category-cover canvas{max-width:100%;max-height:220px;object-fit:contain}.uafb-category-cover span{font-size:3rem;color:#63758a}
+
+/* UA FlipBook responsive catalogue UI — isolated from template typography. */
+.uaflipbook-catalog.uafb-category-list{width:min(100% - 32px,1440px);max-width:1440px;margin:clamp(24px,4vw,56px) auto;padding:0;box-sizing:border-box}
+.uafb-category-list .uafb-heading{display:block;margin:0 0 28px;padding:0}
+.uafb-category-list .uafb-heading h1{margin:0;font-size:clamp(1.7rem,3vw,2.5rem);line-height:1.15;font-weight:750;letter-spacing:-.025em}
+.uafb-category-grid{display:grid;grid-template-columns:repeat(var(--uafb-columns,3),minmax(0,1fr));gap:clamp(14px,2vw,28px);align-items:stretch}
+.uafb-category-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #e5e7eb;border-radius:16px;padding:14px;background:#fff;box-shadow:0 5px 22px rgba(15,23,42,.07);transition:transform .18s ease,box-shadow .18s ease}
+.uafb-category-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,23,42,.12)}
+.uafb-category-link{display:flex;flex-direction:column;min-width:0;color:inherit;text-decoration:none!important}
+.uafb-category-link:hover,.uafb-category-link:focus{text-decoration:none!important;color:inherit}
+.uafb-category-cover{width:100%;aspect-ratio:3/4;height:auto;min-height:0;max-height:none;display:flex;align-items:center;justify-content:center;margin:0 0 14px;padding:10px;box-sizing:border-box;overflow:hidden;border-radius:10px;background:linear-gradient(145deg,#f8fafc,#edf1f5)}
+.uafb-category-cover canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 5px 18px rgba(15,23,42,.16)}
+.uafb-category-cover span{font-size:3rem;color:#94a3b8}
+.uafb-category-card h2{display:-webkit-box;margin:0 0 8px;max-width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:normal;line-height:1.35;font-size:clamp(1rem,1.2vw,1.2rem);font-weight:700;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.uafb-category-card p{margin:0;color:#64748b;line-height:1.55;font-size:.92rem;overflow-wrap:anywhere}
+.uaflipbook-catalog:not(.uafb-category-list) .uafb-heading{align-items:flex-end;margin-bottom:24px}
+.uaflipbook-catalog:not(.uafb-category-list) .uafb-heading h1{margin:0 0 8px;font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.2}
+.uafb-grid{display:grid;grid-template-columns:repeat(var(--uafb-columns,3),minmax(0,1fr));gap:clamp(14px,2vw,26px);align-items:start}
+.uafb-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;max-width:100%;overflow:hidden;padding:12px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;box-shadow:0 4px 18px rgba(15,23,42,.06)}
+.uafb-card .uafb-cover{display:flex;align-items:center;justify-content:center;width:100%;height:auto;aspect-ratio:3/4;min-width:0;overflow:hidden;padding:10px;border:0;border-radius:9px;background:#f1f5f9;cursor:pointer}
+.uafb-card .uafb-cover canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.uafb-card h3{min-width:0;margin:12px 2px 2px;padding:0;font-size:1rem!important;line-height:1.4!important;font-weight:700;overflow-wrap:anywhere;word-break:normal}
+.uafb-card h3 a{color:inherit;text-decoration:none}
+.uafb-card h3 a:hover{text-decoration:underline}
+.uafb-category-card,.uafb-card,.uafb-category-link,.uafb-card h3{box-sizing:border-box}
+.uafb-viewer[hidden]{display:none!important}
+@media(max-width:900px){.uafb-category-grid,.uafb-grid{grid-template-columns:repeat(min(2,var(--uafb-columns,3)),minmax(0,1fr))}}
+@media(max-width:560px){.uaflipbook-catalog.uafb-category-list{width:calc(100% - 24px);margin:24px auto}.uafb-category-grid,.uafb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.uafb-category-card,.uafb-card{padding:8px;border-radius:11px}.uafb-category-cover{margin-bottom:9px;padding:6px}.uafb-category-card h2{font-size:.94rem}.uafb-category-card p{font-size:.82rem}.uafb-card h3{font-size:.88rem!important;line-height:1.35!important;margin-top:8px}}
+@media(max-width:360px){.uafb-category-grid,.uafb-grid{grid-template-columns:minmax(0,1fr)}}
