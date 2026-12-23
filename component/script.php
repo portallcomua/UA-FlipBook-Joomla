@@ -7,7 +7,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.1.2';
+    private const VERSION = '1.1.3';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -34,6 +34,10 @@ class com_uaflipbookInstallerScript
             PRIMARY KEY (' . $db->quoteName('id') . ')
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
         $db->setQuery($sql)->execute();
+        $columns = $db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs');
+        if (!isset($columns['preview_page'])) {
+            $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1')->execute();
+        }
         return true;
     }
 
