@@ -19,15 +19,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Validate PHP, JavaScript and XML
+      - name: Validate PHP, JavaScript and all XML manifests
         run: |
           set -euo pipefail
           find component -name '*.php' -print0 | xargs -0 -r -n1 php -l
           node --check component/media/js/flipbook.js
-          find component -name '*.xml' -print0 | while IFS= read -r -d '' f; do php -r '$x=simplexml_load_file($argv[1]); if (!$x) exit(1);' "$f"; done
-          php -r '$x=simplexml_load_file("component/uaflipbook.xml"); if (!$x) exit(1);'
-          VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\1#p' component/uaflipbook.xml | head -1)"
-          grep -q "<version>$VERSION</version>" updates.xml
+          find . -name '*.xml' -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
+            php -r '$x=simplexml_load_file($argv[1]); if (!$x) { fwrite(STDERR, "Invalid XML: ".$argv[1].PHP_EOL); exit(1); }' "$f"
+          done
+          php -r '$x=simplexml_load_file("updates.xml"); if (!$x || (string)$x->update->infourl === "") exit(1);'
+          VERSION="$(php -r '$x=simplexml_load_file("component/uaflipbook.xml"); echo (string)$x->version;')"
+          test "$(php -r '$x=simplexml_load_file("updates.xml"); echo (string)$x->update->version;')" = "$VERSION"
+          grep -q '"version": *"'"$VERSION"'"' version.json
           grep -q "UA-FlipBook-Joomla-$VERSION.zip" updates.xml
           grep -q "UA-FlipBook-Joomla-$VERSION.zip" version.json
       - name: Bundle local PDF.js
@@ -44,7 +47,7 @@ jobs:
         id: package
         run: |
           set -euo pipefail
-          VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\1#p' component/uaflipbook.xml | head -1)"
+          VERSION="$(php -r '$x=simplexml_load_file("component/uaflipbook.xml"); echo (string)$x->version;')"
           mkdir -p build/com_uaflipbook
           cp -R component/. build/com_uaflipbook/
           (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
