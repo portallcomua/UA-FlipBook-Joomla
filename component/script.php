@@ -1,4 +1,37 @@
 <?php
 defined('_JEXEC') or die;
+
 use Joomla\CMS\Installer\InstallerAdapter;
-class com_uaflipbookInstallerScript { public function install(InstallerAdapter $a):bool{return $this->schema();} public function update(InstallerAdapter $a):bool{return $this->schema();} private function schema():bool{$db=\Joomla\CMS\Factory::getDbo();$db->setQuery('CREATE TABLE IF NOT EXISTS '.$db->quoteName($db->getPrefix().'uaflipbook_catalogs').' (id int unsigned NOT NULL AUTO_INCREMENT,title varchar(190) NOT NULL,description text NULL,folders mediumtext NOT NULL,files mediumtext NOT NULL,created datetime NOT NULL,modified datetime NOT NULL,PRIMARY KEY(id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4')->execute();return true;} }
+use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
+
+class com_uaflipbookInstallerScript
+{
+    public function install(InstallerAdapter $adapter): bool
+    {
+        return $this->schema();
+    }
+
+    public function update(InstallerAdapter $adapter): bool
+    {
+        return $this->schema();
+    }
+
+    private function schema(): bool
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $table = $db->quoteName($db->getPrefix() . 'uaflipbook_catalogs');
+        $sql = 'CREATE TABLE IF NOT EXISTS ' . $table . ' (
+            ' . $db->quoteName('id') . ' int unsigned NOT NULL AUTO_INCREMENT,
+            ' . $db->quoteName('title') . ' varchar(190) NOT NULL,
+            ' . $db->quoteName('description') . ' text NULL,
+            ' . $db->quoteName('folders') . ' mediumtext NOT NULL,
+            ' . $db->quoteName('files') . ' mediumtext NOT NULL,
+            ' . $db->quoteName('created') . ' datetime NOT NULL,
+            ' . $db->quoteName('modified') . ' datetime NOT NULL,
+            PRIMARY KEY (' . $db->quoteName('id') . ')
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+        $db->setQuery($sql)->execute();
+        return true;
+    }
+}
