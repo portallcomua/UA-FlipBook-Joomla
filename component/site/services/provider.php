@@ -1,5 +1,39 @@
 <?php
-declare(strict_types=1); defined('_JEXEC') or die;
-use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface; use Joomla\CMS\Extension\ComponentInterface; use Joomla\CMS\Extension\MVCComponent; use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory; use Joomla\CMS\Extension\Service\Provider\MVCFactory; use Joomla\CMS\MVC\Factory\MVCFactoryInterface; use Joomla\DI\Container; use Joomla\DI\ServiceProviderInterface;
-spl_autoload_register(static function(string $c):void{$p='UAServer\\Component\\UAFlipBook\\Site\\';if(!str_starts_with($c,$p))return;$f=dirname(__DIR__).'/src/'.str_replace('\\','/',substr($c,strlen($p))).'.php';if(is_file($f))require_once $f;});
-return new class implements ServiceProviderInterface {public function register(Container $c):void{$c->registerServiceProvider(new MVCFactory('\\UAServer\\Component\\UAFlipBook'));$c->registerServiceProvider(new ComponentDispatcherFactory('\\UAServer\\Component\\UAFlipBook'));$c->set(ComponentInterface::class,static function(Container $c):ComponentInterface{$x=new MVCComponent($c->get(ComponentDispatcherFactoryInterface::class));$x->setMVCFactory($c->get(MVCFactoryInterface::class));return $x;});}};
+declare(strict_types=1);
+
+defined('_JEXEC') or die;
+
+use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface;
+use Joomla\CMS\Extension\ComponentInterface;
+use Joomla\CMS\Extension\MVCComponent;
+use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory;
+use Joomla\CMS\Extension\Service\Provider\MVCFactory;
+use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
+use Joomla\DI\Container;
+use Joomla\DI\ServiceProviderInterface;
+
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'UAServer\\Component\\UAFlipBook\\Site\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+
+    $file = dirname(__DIR__) . '/src/' . str_replace('\\\\', '/', substr($class, strlen($prefix))) . '.php';
+    if (is_file($file)) {
+        require_once $file;
+    }
+});
+
+return new class implements ServiceProviderInterface {
+    public function register(Container $container): void
+    {
+        $container->registerServiceProvider(new MVCFactory('\\UAServer\\Component\\UAFlipBook'));
+        $container->registerServiceProvider(new ComponentDispatcherFactory('\\UAServer\\Component\\UAFlipBook'));
+
+        $container->set(ComponentInterface::class, static function (Container $container): ComponentInterface {
+            $component = new MVCComponent($container->get(ComponentDispatcherFactoryInterface::class));
+            $component->setMVCFactory($container->get(MVCFactoryInterface::class));
+            return $component;
+        });
+    }
+};
