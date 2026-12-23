@@ -13,7 +13,7 @@ $webAssets->registerAndUseScript('com_uaflipbook.catalogcovers', 'media/com_uafl
         <h1><?php echo Text::_('COM_UAFLIPBOOK_ALL_CATALOGS'); ?></h1>
     </header>
 
-    <div class="uafb-category-grid">
+    <div class="uafb-category-grid" style="--uafb-columns:<?php echo max(2, min(6, (int) $this->columnsCount)); ?>;">
         <?php foreach ($this->items as $item): ?>
             <article class="uafb-category-card">
                 <a class="uafb-category-link" href="<?php echo Route::_('index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id); ?>" aria-label="<?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?>">
