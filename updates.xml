@@ -6,10 +6,10 @@
     <element>com_uaflipbook</element>
     <type>component</type>
     <client>administrator</client>
-    <version>1.1.6</version>
+    <version>1.2.0</version>
     <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.1.6/UA-FlipBook-Joomla-1.1.6.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.0/UA-FlipBook-Joomla-1.2.0.zip</downloadurl>
     </downloads>
     <tags>
       <tag>stable</tag>
@@ -25,10 +25,10 @@
     <type>plugin</type>
     <client>site</client>
     <folder>content</folder>
-    <version>1.1.6</version>
+    <version>1.2.0</version>
     <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.1.6/plg_content_uaflipbook-1.1.6.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.0/plg_content_uaflipbook-1.2.0.zip</downloadurl>
     </downloads>
     <tags>
       <tag>stable</tag>
@@ -36,5 +36,22 @@
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
     <sha256>414c3cbd2706d9c207c2f20106a3781de26f78b322a978cb20711df8de94f8e7</sha256>
+  </update>
+  <update>
+    <name>UA FlipBook Smart Search</name>
+    <description>Indexes text inside UA FlipBook PDF files for Joomla Smart Search</description>
+    <element>uaflipbooksearch</element>
+    <type>plugin</type>
+    <client>site</client>
+    <folder>finder</folder>
+    <version>1.2.0</version>
+    <infourl title="UAServer">https://uaserver.pp.ua/</infour>
+    <downloads>
+      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.0/plg_finder_uaflipbooksearch-1.2.0.zip</downloadurl>
+    </downloads>
+    <tags><tag>stable</tag></tags>
+    <targetplatform name="joomla" version="^(4\.4|5|6)\." />
+    <php_minimum>8.1</php_minimum>
+    <sha256></sha256>
   </update>
 </updates>
