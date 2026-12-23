@@ -37,6 +37,9 @@ jobs:
               throw new RuntimeException('Missing component/plugin manifests or two update-feed entries.');
           }
           $version = (string) $component->version;
+if (!isset($component->files) || (string) $component->files['folder'] !== 'site' || isset($component->site)) {
+    throw new RuntimeException('Frontend files must be declared in the root <files folder="site"> manifest section.');
+}
           if ((string) $plugin->version !== $version || ($json['version'] ?? '') !== $version) {
               throw new RuntimeException('Component, plugin and version.json versions must match.');
           }
@@ -93,6 +96,7 @@ jobs:
           unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
           test -f build/com_uaflipbook/uaflipbook.xml
           test -f build/com_uaflipbook/site/src/Controller/DisplayController.php
+          php -r '$x=simplexml_load_file("build/com_uaflipbook/uaflipbook.xml"); if (!isset($x->files) || (string)$x->files["folder"] !== "site") { fwrite(STDERR, "Frontend files are not installable from the component manifest.\n"); exit(1); }'
           test "$(php -r '$x=simplexml_load_file("build/com_uaflipbook/uaflipbook.xml"); echo (string)$x->version;')" = "$VERSION"
           mkdir -p build/plg_content_uaflipbook
           cp -R plugin-content/uaflipbook/. build/plg_content_uaflipbook/
