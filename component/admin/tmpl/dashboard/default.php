@@ -1,20 +1,123 @@
 <?php
-defined('_JEXEC') or die;use Joomla\CMS\HTML\HTMLHelper;use Joomla\CMS\Router\Route;use Joomla\CMS\Language\Text;
-$pro=!empty($this->license['valid']);$n=count($this->items);$edit=$this->editItem;$folders=[];$files=[];if($edit){$folders=json_decode((string)$edit->folders,true)?:[];$files=json_decode((string)$edit->files,true)?:[];}
+defined('_JEXEC') or die;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Router\Route;
+use Joomla\CMS\Language\Text;
+
+$pro = !empty($this->license['valid']);
+$edit = $this->editItem;
+$folders = $edit ? (json_decode((string) $edit->folders, true) ?: []) : [];
+$files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
 ?>
-<div class="container-fluid"><h1><?php echo Text::_('COM_UAFLIPBOOK_ADMIN_TITLE');?></h1><p>PDF catalogs · v1.0.0</p>
-<?php if(!$pro):?><div class="alert alert-info"><form class="d-inline" method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.licenseRefresh');?>"><button class="btn btn-sm btn-outline-primary"><?php echo Text::_('COM_UAFLIPBOOK_CHECK_PRO');?></button><?php echo HTMLHelper::_('form.token');?></form> <?php echo Text::_('COM_UAFLIPBOOK_FREE_STATUS');?>: <?php echo $n;?> / 2 <?php echo Text::_('COM_UAFLIPBOOK_CATALOGS_USED');?>; <?php echo Text::_('COM_UAFLIPBOOK_MAX_TEN_PDFS');?>. <?php if($this->checkoutUrl):?><a class="btn btn-success btn-sm" href="<?php echo htmlspecialchars($this->checkoutUrl,ENT_QUOTES,'UTF-8');?>" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_UPGRADE');?> <?php echo htmlspecialchars($this->price,ENT_QUOTES,'UTF-8');?></a><?php else:?><?php echo Text::_('COM_UAFLIPBOOK_CONFIGURE_PAYBOX');?> <code>ua-flipbook-joomla</code>.<?php endif;?></div><?php else:?><div class="alert alert-success"><?php echo Text::_('COM_UAFLIPBOOK_PRO_ACTIVE');?></div><?php endif;?>
-<div class="card mb-4"><div class="card-header"><?php echo Text::_($edit?'COM_UAFLIPBOOK_EDIT_CATALOG':'COM_UAFLIPBOOK_CREATE_CATALOG');?></div><div class="card-body">
-<form method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.save');?>">
-<input type="hidden" name="id" value="<?php echo (int)($edit->id??0);?>">
-<label><?php echo Text::_('COM_UAFLIPBOOK_TITLE');?></label><input class="form-control mb-2" name="title" required maxlength="190" value="<?php echo htmlspecialchars((string)($edit->title??''),ENT_QUOTES,'UTF-8');?>">
-<label><?php echo Text::_('COM_UAFLIPBOOK_DESCRIPTION');?></label><textarea class="form-control mb-2" name="description"><?php echo htmlspecialchars((string)($edit->description??''),ENT_QUOTES,'UTF-8');?></textarea>
-<label><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS');?></label><textarea class="form-control mb-2" name="folders" rows="3" placeholder="images/pdf/fridges&#10;images/catalogs/fridges"><?php echo htmlspecialchars(implode("\n",$folders),ENT_QUOTES,'UTF-8');?></textarea><div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS_HELP');?></div>
-<label><?php echo Text::_('COM_UAFLIPBOOK_FILES');?></label><textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n",$files),ENT_QUOTES,'UTF-8');?></textarea>
-<?php if($this->availableFiles):?><details class="mb-3"><summary><?php echo Text::_('COM_UAFLIPBOOK_SELECT_FILES');?> (<?php echo count($this->availableFiles);?>)</summary><div class="border rounded p-2 mt-2" style="max-height:240px;overflow:auto"><?php foreach($this->availableFiles as $path):?><label class="d-block"><input type="checkbox" name="selected_files[]" value="<?php echo htmlspecialchars($path,ENT_QUOTES,'UTF-8');?>" <?php echo in_array($path,$files,true)?'checked':'';?>> <?php echo htmlspecialchars($path,ENT_QUOTES,'UTF-8');?></label><?php endforeach;?></div></details><?php else:?><p class="small text-muted"><?php echo Text::_('COM_UAFLIPBOOK_NO_PDFS');?></p><?php endif;?>
-<button class="btn btn-primary" type="submit"><?php echo Text::_($edit?'COM_UAFLIPBOOK_SAVE_CHANGES':'COM_UAFLIPBOOK_CREATE_CATALOG');?></button> <?php if($edit):?><a class="btn btn-secondary" href="index.php?option=com_uaflipbook"><?php echo Text::_('COM_UAFLIPBOOK_CANCEL');?></a><?php endif;?><?php echo HTMLHelper::_('form.token');?></form><hr>
-<form method="post" enctype="multipart/form-data" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.upload');?>"><label><?php echo Text::_('COM_UAFLIPBOOK_UPLOAD_PDFS');?></label><input class="form-control mb-2" type="file" name="pdfs[]" accept=".pdf,application/pdf" multiple><button class="btn btn-outline-primary"><?php echo Text::_('COM_UAFLIPBOOK_UPLOAD');?></button><?php echo HTMLHelper::_('form.token');?></form></div></div>
-<div class="card"><div class="card-header"><?php echo Text::_('COM_UAFLIPBOOK_YOUR_CATALOGS');?></div><div class="table-responsive"><table class="table"><thead><tr><th><?php echo Text::_('COM_UAFLIPBOOK_TITLE');?></th><th><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS');?></th><th><?php echo Text::_('COM_UAFLIPBOOK_CREATED');?></th><th></th></tr></thead><tbody>
-<?php foreach($this->items as $x):?><tr><td><?php echo htmlspecialchars($x->title,ENT_QUOTES,'UTF-8');?></td><td><?php echo htmlspecialchars(implode(', ',json_decode($x->folders,true)?:[]),ENT_QUOTES,'UTF-8');?></td><td><?php echo htmlspecialchars($x->created,ENT_QUOTES,'UTF-8');?></td><td><a class="btn btn-sm btn-outline-primary" href="<?php echo Route::_('index.php?option=com_uaflipbook&edit_id='.(int)$x->id);?>"><?php echo Text::_('COM_UAFLIPBOOK_EDIT');?></a> <a class="btn btn-sm btn-outline-secondary" target="_blank" href="<?php echo Route::_('index.php?option=com_uaflipbook&view=catalog&id='.(int)$x->id);?>"><?php echo Text::_('COM_UAFLIPBOOK_PREVIEW');?></a><form class="d-inline" method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.delete');?>"><input type="hidden" name="id" value="<?php echo (int)$x->id;?>"><button class="btn btn-sm btn-outline-danger"><?php echo Text::_('COM_UAFLIPBOOK_DELETE');?></button><?php echo HTMLHelper::_('form.token');?></form></td></tr><?php endforeach;?>
-<?php if(!$this->items):?><tr><td colspan="4"><?php echo Text::_('COM_UAFLIPBOOK_NO_CATALOGS');?></td></tr><?php endif;?></tbody></table></div></div>
-<div class="mt-3 p-2 border-top small text-muted">UA FlipBook · UAServer · <a href="https://uaserver.pp.ua/" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_MORE_TOOLS');?></a></div></div>
+<div class="container-fluid">
+    <h1><?php echo Text::_('COM_UAFLIPBOOK_ADMIN_TITLE'); ?></h1>
+    <p><?php echo Text::sprintf('COM_UAFLIPBOOK_VERSION_LABEL', htmlspecialchars($this->version, ENT_QUOTES, 'UTF-8')); ?></p>
+
+    <div class="alert <?php echo $pro ? 'alert-success' : 'alert-info'; ?>">
+        <?php if ($pro): ?>
+            <strong><?php echo Text::_('COM_UAFLIPBOOK_PRO_ACTIVE'); ?></strong>
+            <span><?php echo htmlspecialchars((string) ($this->license['status'] ?? 'active'), ENT_QUOTES, 'UTF-8'); ?></span>
+        <?php else: ?>
+            <strong><?php echo Text::_('COM_UAFLIPBOOK_FREE_STATUS'); ?></strong>
+            <p><?php echo Text::sprintf('COM_UAFLIPBOOK_FREE_REMAINING', (int) $this->freeCatalogsRemaining); ?></p>
+            <p><?php echo Text::sprintf('COM_UAFLIPBOOK_PDF_COUNT_TOTAL', (int) $this->pdfCount); ?> · <?php echo Text::_('COM_UAFLIPBOOK_FREE_PDF_LIMIT'); ?></p>
+            <?php if ($this->checkoutUrl): ?>
+                <a class="btn btn-success btn-sm" href="<?php echo htmlspecialchars($this->checkoutUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_BUY_PRO_FREEMIUS'); ?> <?php echo htmlspecialchars($this->price, ENT_QUOTES, 'UTF-8'); ?></a>
+            <?php endif; ?>
+            <?php if ($this->privatUrl): ?>
+                <a class="btn btn-primary btn-sm" href="<?php echo htmlspecialchars($this->privatUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_BUY_PRO_PRIVAT'); ?></a>
+            <?php endif; ?>
+            <?php if (!$this->checkoutUrl && !$this->privatUrl): ?>
+                <span><?php echo Text::_('COM_UAFLIPBOOK_PAYMENT_LINKS_UNAVAILABLE'); ?></span>
+            <?php endif; ?>
+        <?php endif; ?>
+        <form class="mt-2" method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.licenseRefresh'); ?>">
+            <button class="btn btn-sm btn-outline-primary"><?php echo Text::_('COM_UAFLIPBOOK_CHECK_PRO'); ?></button>
+            <?php echo HTMLHelper::_('form.token'); ?>
+        </form>
+    </div>
+
+    <details class="card mb-3">
+        <summary class="card-header"><?php echo Text::_('COM_UAFLIPBOOK_LICENSE_SETTINGS'); ?></summary>
+        <div class="card-body">
+            <form method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.saveLicense'); ?>">
+                <label for="uafb-license-email"><?php echo Text::_('COM_UAFLIPBOOK_LICENSE_EMAIL'); ?></label>
+                <input id="uafb-license-email" class="form-control mb-2" type="email" name="license_email" value="<?php echo htmlspecialchars((string) ($this->licenseCredentials['email'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                <label for="uafb-license-key"><?php echo Text::_('COM_UAFLIPBOOK_LICENSE_KEY'); ?></label>
+                <input id="uafb-license-key" class="form-control mb-2" type="password" name="license_key" autocomplete="new-password" value="<?php echo htmlspecialchars((string) ($this->licenseCredentials['key'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                <button class="btn btn-outline-primary"><?php echo Text::_('COM_UAFLIPBOOK_SAVE_LICENSE'); ?></button>
+                <?php echo HTMLHelper::_('form.token'); ?>
+            </form>
+        </div>
+    </details>
+
+    <div class="card mb-4">
+        <div class="card-header"><?php echo Text::_($edit ? 'COM_UAFLIPBOOK_EDIT_CATALOG' : 'COM_UAFLIPBOOK_CREATE_CATALOG'); ?></div>
+        <div class="card-body">
+            <form method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.save'); ?>">
+                <input type="hidden" name="id" value="<?php echo (int) ($edit->id ?? 0); ?>">
+                <label><?php echo Text::_('COM_UAFLIPBOOK_TITLE'); ?></label>
+                <input class="form-control mb-2" name="title" required maxlength="190" value="<?php echo htmlspecialchars((string) ($edit->title ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                <label><?php echo Text::_('COM_UAFLIPBOOK_DESCRIPTION'); ?></label>
+                <textarea class="form-control mb-2" name="description"><?php echo htmlspecialchars((string) ($edit->description ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                <label><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></label>
+                <textarea class="form-control mb-2" name="folders" rows="3" placeholder="images/pdf/fridges&#10;images/catalogs/fridges"><?php echo htmlspecialchars(implode("\n", $folders), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS_HELP'); ?></div>
+                <label><?php echo Text::_('COM_UAFLIPBOOK_FILES'); ?></label>
+                <textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                <?php if ($this->availableFiles): ?>
+                    <details class="mb-3">
+                        <summary><?php echo Text::_('COM_UAFLIPBOOK_SELECT_FILES'); ?> (<?php echo count($this->availableFiles); ?>)</summary>
+                        <div class="border rounded p-2 mt-2" style="max-height:240px;overflow:auto">
+                            <?php foreach ($this->availableFiles as $file): ?>
+                                <label class="d-block"><input type="checkbox" name="selected_files[]" value="<?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($file, $files, true) ? 'checked' : ''; ?>> <?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                <?php else: ?>
+                    <p class="small text-muted"><?php echo Text::_('COM_UAFLIPBOOK_NO_PDFS'); ?></p>
+                <?php endif; ?>
+                <button class="btn btn-primary" type="submit"><?php echo Text::_($edit ? 'COM_UAFLIPBOOK_SAVE_CHANGES' : 'COM_UAFLIPBOOK_CREATE_CATALOG'); ?></button>
+                <?php if ($edit): ?><a class="btn btn-secondary" href="index.php?option=com_uaflipbook"><?php echo Text::_('COM_UAFLIPBOOK_CANCEL'); ?></a><?php endif; ?>
+                <?php echo HTMLHelper::_('form.token'); ?>
+            </form>
+            <hr>
+            <form method="post" enctype="multipart/form-data" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.upload'); ?>">
+                <label><?php echo Text::_('COM_UAFLIPBOOK_UPLOAD_PDFS'); ?></label>
+                <input class="form-control mb-2" type="file" name="pdfs[]" accept=".pdf,application/pdf" multiple>
+                <button class="btn btn-outline-primary"><?php echo Text::_('COM_UAFLIPBOOK_UPLOAD'); ?></button>
+                <?php echo HTMLHelper::_('form.token'); ?>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><?php echo Text::_('COM_UAFLIPBOOK_YOUR_CATALOGS'); ?></div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th><?php echo Text::_('COM_UAFLIPBOOK_TITLE'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_PDF_COUNT'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_CREATED'); ?></th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($this->items as $item): ?>
+                    <tr>
+                        <td><?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo htmlspecialchars(implode(', ', json_decode((string) $item->folders, true) ?: []), ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo (int) ($this->pdfCounts[$item->id] ?? count(json_decode((string) $item->files, true) ?: [])); ?> / <?php echo $pro ? '∞' : '10'; ?></td>
+                        <td><?php echo htmlspecialchars($item->created, ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary" href="<?php echo Route::_('index.php?option=com_uaflipbook&edit_id=' . (int) $item->id); ?>"><?php echo Text::_('COM_UAFLIPBOOK_EDIT'); ?></a>
+                            <a class="btn btn-sm btn-outline-secondary" target="_blank" href="<?php echo Route::_('index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id); ?>"><?php echo Text::_('COM_UAFLIPBOOK_PREVIEW'); ?></a>
+                            <form class="d-inline" method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.delete'); ?>">
+                                <input type="hidden" name="id" value="<?php echo (int) $item->id; ?>">
+                                <button class="btn btn-sm btn-outline-danger"><?php echo Text::_('COM_UAFLIPBOOK_DELETE'); ?></button>
+                                <?php echo HTMLHelper::_('form.token'); ?>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$this->items): ?><tr><td colspan="5"><?php echo Text::_('COM_UAFLIPBOOK_NO_CATALOGS'); ?></td></tr><?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="mt-3 p-2 border-top small text-muted">UA FlipBook · UAServer · <a href="https://uaserver.pp.ua/" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_MORE_TOOLS'); ?></a></div>
+</div>
