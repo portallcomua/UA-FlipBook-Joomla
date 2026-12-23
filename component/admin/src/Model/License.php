@@ -75,10 +75,14 @@ final class License
         try {
             // UPB Freemius exposes POST /license/status and supports email, domain or license_key.
             $query = ['service' => self::SERVICE];
-            if ($credentials['key'] !== '') {
+            // Email + normalized domain allow Pay Box domain whitelist checks.
+            // Use a legacy key only when no administrator email is available.
+            if ($credentials['email'] !== '') {
+                $query['email'] = $credentials['email'];
+                $query['domain'] = $domain;
+            } elseif ($credentials['key'] !== '') {
                 $query['license_key'] = $credentials['key'];
             } else {
-                $query['email'] = $credentials['email'];
                 $query['domain'] = $domain;
             }
             $response = HttpFactory::getHttp()->post(
