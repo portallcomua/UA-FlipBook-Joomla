@@ -90,17 +90,35 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                 <label><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS'); ?></label>
                 <textarea class="form-control mb-2" name="external_urls" rows="3" placeholder="https://example.com/catalog.pdf"></textarea>
                 <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS_HELP'); ?></div>
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                    <a class="btn btn-outline-primary btn-sm" href="<?php echo Route::_('index.php?option=com_uaflipbook'); ?>"><?php echo Text::_('COM_UAFLIPBOOK_FIND_ALL_PDFS'); ?></a>
+                    <span class="small text-muted"><?php echo Text::sprintf('COM_UAFLIPBOOK_FOUND_PDFS', count($this->availableFiles)); ?></span>
+                </div>
                 <label><?php echo Text::_('COM_UAFLIPBOOK_FILES'); ?></label>
                 <textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
                 <?php if ($this->availableFiles): ?>
-                    <details class="mb-3">
+                    <details class="mb-3" open>
                         <summary><?php echo Text::_('COM_UAFLIPBOOK_SELECT_FILES'); ?> (<?php echo count($this->availableFiles); ?>)</summary>
-                        <div class="border rounded p-2 mt-2" style="max-height:240px;overflow:auto">
+                        <div class="d-flex gap-3 flex-wrap my-2">
+                            <label><input type="checkbox" data-uafb-select-all> <?php echo Text::_('COM_UAFLIPBOOK_SELECT_ALL'); ?></label>
+                            <span class="small text-muted"><?php echo Text::_('COM_UAFLIPBOOK_SELECT_HINT'); ?></span>
+                        </div>
+                        <div class="border rounded p-2" style="max-height:320px;overflow:auto">
                             <?php foreach ($this->availableFiles as $file): ?>
-                                <label class="d-block"><input type="checkbox" name="selected_files[]" value="<?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($file, $files, true) ? 'checked' : ''; ?>> <?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?></label>
+                                <label class="d-block py-1"><input type="checkbox" name="selected_files[]" value="<?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>" data-uafb-pdf <?php echo in_array($file, $files, true) ? 'checked' : ''; ?>> <?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?></label>
                             <?php endforeach; ?>
                         </div>
                     </details>
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const all = document.querySelector('[data-uafb-select-all]');
+                        if (!all) return;
+                        const boxes = Array.from(document.querySelectorAll('[data-uafb-pdf]'));
+                        all.addEventListener('change', function () { boxes.forEach(function (box) { box.checked = all.checked; }); });
+                        boxes.forEach(function (box) { box.addEventListener('change', function () { all.checked = boxes.length > 0 && boxes.every(function (item) { return item.checked; }); }); });
+                        all.checked = boxes.length > 0 && boxes.every(function (item) { return item.checked; });
+                    });
+                    </script>
                 <?php else: ?>
                     <p class="small text-muted"><?php echo Text::_('COM_UAFLIPBOOK_NO_PDFS'); ?></p>
                 <?php endif; ?>
