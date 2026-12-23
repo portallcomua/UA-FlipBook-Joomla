@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS `#__uaflipbook_catalogs` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(190) NOT NULL,
+  `description` text NULL,
+  `folders` mediumtext NOT NULL,
+  `files` mediumtext NOT NULL,
+  `created` datetime NOT NULL,
+  `modified` datetime NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
