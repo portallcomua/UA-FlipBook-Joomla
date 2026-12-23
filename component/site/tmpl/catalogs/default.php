@@ -6,6 +6,7 @@ use Joomla\CMS\Router\Route;
 
 $webAssets = $this->getDocument()->getWebAssetManager();
 $webAssets->registerAndUseStyle('com_uaflipbook.viewer', 'media/com_uaflipbook/css/flipbook.css');
+$webAssets->registerAndUseScript('com_uaflipbook.catalogcovers', 'media/com_uaflipbook/js/catalog-covers.js', [], ['defer' => true, 'type' => 'module']);
 ?>
 <div class="uaflipbook-catalog uafb-category-list">
     <header class="uafb-heading">
@@ -15,7 +16,7 @@ $webAssets->registerAndUseStyle('com_uaflipbook.viewer', 'media/com_uaflipbook/c
     <div class="uafb-category-grid">
         <?php foreach ($this->items as $item): ?>
             <article class="uafb-category-card">
-                <div class="uafb-category-icon" aria-hidden="true">▤</div>
+                <div class="uafb-category-cover"><?php if ($item->preview_url): ?><canvas data-cover-url="<?php echo htmlspecialchars($item->preview_url, ENT_QUOTES, 'UTF-8'); ?>" data-cover-page="<?php echo (int) $item->preview_page; ?>"></canvas><?php else: ?><span aria-hidden="true">▤</span><?php endif; ?></div>
                 <h2><?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?></h2>
                 <?php if ($item->description): ?>
                     <p><?php echo htmlspecialchars($item->description, ENT_QUOTES, 'UTF-8'); ?></p>
