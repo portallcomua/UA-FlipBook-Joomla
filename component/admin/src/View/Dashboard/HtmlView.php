@@ -125,6 +125,7 @@ class HtmlView extends BaseHtmlView
         $previewCandidates = [];
         if ($this->editItem) {
             $previewCandidates = json_decode((string) $this->editItem->files, true) ?: [];
+            if (!empty($this->editItem->cover_file)) array_unshift($previewCandidates, (string) $this->editItem->cover_file);
             $editFolders = json_decode((string) $this->editItem->folders, true) ?: [];
             foreach ($editFolders as $folder) {
                 $folder = trim(str_replace('\\', '/', (string) $folder), '/');
