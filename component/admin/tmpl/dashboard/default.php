@@ -9,6 +9,8 @@ $pro = !empty($this->license['valid']);
 $edit = $this->editItem;
 $folders = $edit ? (json_decode((string) $edit->folders, true) ?: []) : [];
 $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
+$pdfTitles = $edit ? (json_decode((string) ($edit->pdf_titles ?? ''), true) ?: []) : [];
+$coverFile = (string) ($edit->cover_file ?? ($files[0] ?? ''));
 $previewPage = max(1, (int) ($edit->preview_page ?? 1));
 $webAssets = $this->getDocument()->getWebAssetManager();
 $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflipbook/js/cover-picker.js', [], ['defer' => true, 'type' => 'module']);
@@ -64,6 +66,36 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                 <input class="form-control mb-2" name="title" required maxlength="190" value="<?php echo htmlspecialchars((string) ($edit->title ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <label><?php echo Text::_('COM_UAFLIPBOOK_DESCRIPTION'); ?></label>
                 <textarea class="form-control mb-2" name="description"><?php echo htmlspecialchars((string) ($edit->description ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                <div class="uafb-admin-settings border rounded p-3 mb-3">
+                    <h3 class="h5 mb-3"><?php echo Text::_('COM_UAFLIPBOOK_DISPLAY_SETTINGS'); ?></h3>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="uafb-columns"><?php echo Text::_('COM_UAFLIPBOOK_COLUMNS'); ?></label>
+                            <select id="uafb-columns" class="form-select" name="columns_count">
+                                <?php for ($n = 2; $n <= 6; $n++): ?>
+                                    <option value="<?php echo $n; ?>" <?php echo (int) ($edit->columns_count ?? 3) === $n ? 'selected' : ''; ?>><?php echo $n; ?></option>
+                                <?php endfor; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="uafb-display-mode"><?php echo Text::_('COM_UAFLIPBOOK_DISPLAY_MODE'); ?></label>
+                            <select id="uafb-display-mode" class="form-select" name="display_mode">
+                                <option value="grid" <?php echo ($edit->display_mode ?? 'grid') === 'grid' ? 'selected' : ''; ?>><?php echo Text::_('COM_UAFLIPBOOK_MODE_GRID'); ?></option>
+                                <option value="magazine" <?php echo ($edit->display_mode ?? '') === 'magazine' ? 'selected' : ''; ?>><?php echo Text::_('COM_UAFLIPBOOK_MODE_MAGAZINE'); ?></option>
+                                <option value="list" <?php echo ($edit->display_mode ?? '') === 'list' ? 'selected' : ''; ?>><?php echo Text::_('COM_UAFLIPBOOK_MODE_LIST'); ?></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="uafb-cover-file"><?php echo Text::_('COM_UAFLIPBOOK_COVER_FILE'); ?></label>
+                            <select id="uafb-cover-file" class="form-select" name="cover_file">
+                                <option value=""><?php echo Text::_('COM_UAFLIPBOOK_FIRST_PDF_COVER'); ?></option>
+                                <?php foreach ($files as $file): ?>
+                                    <option value="<?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $coverFile === $file ? 'selected' : ''; ?>><?php echo htmlspecialchars(basename($file), ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                </div>
                 <label for="uafb-preview-page"><?php echo Text::_('COM_UAFLIPBOOK_COVER_PAGE'); ?></label>
                 <div class="row g-2 align-items-start mb-3">
                     <div class="col-md-3">
@@ -109,15 +141,61 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                             <?php endforeach; ?>
                         </div>
                     </details>
+                    <input type="hidden" name="pdf_titles_json" value="<?php echo htmlspecialchars(json_encode($pdfTitles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8'); ?>" data-uafb-titles-json>
+                    <div class="mt-3" data-uafb-selected-titles>
+                        <h3 class="h6"><?php echo Text::_('COM_UAFLIPBOOK_CUSTOM_PDF_TITLES'); ?></h3>
+                        <p class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_CUSTOM_PDF_TITLES_HELP'); ?></p>
+                        <div data-uafb-title-rows></div>
+                    </div>
                     <script>
-                    document.addEventListener('DOMContentLoaded', function () {
+                    (() => {
                         const all = document.querySelector('[data-uafb-select-all]');
-                        if (!all) return;
                         const boxes = Array.from(document.querySelectorAll('[data-uafb-pdf]'));
-                        all.addEventListener('change', function () { boxes.forEach(function (box) { box.checked = all.checked; }); });
-                        boxes.forEach(function (box) { box.addEventListener('change', function () { all.checked = boxes.length > 0 && boxes.every(function (item) { return item.checked; }); }); });
-                        all.checked = boxes.length > 0 && boxes.every(function (item) { return item.checked; });
-                    });
+                        const hidden = document.querySelector('[data-uafb-titles-json]');
+                        const rows = document.querySelector('[data-uafb-title-rows]');
+                        if (!hidden || !rows) return;
+                        let titles = {};
+                        try { titles = JSON.parse(hidden.value || '{}') || {}; } catch (e) {}
+                        const sync = () => {
+                            rows.replaceChildren();
+                            boxes.filter(box => box.checked).forEach(box => {
+                                const path = box.value;
+                                const row = document.createElement('div');
+                                row.className = 'row g-2 align-items-center mb-2';
+                                const file = document.createElement('div');
+                                file.className = 'col-md-5 small text-break';
+                                file.textContent = path;
+                                const fieldWrap = document.createElement('div');
+                                fieldWrap.className = 'col-md-7';
+                                const field = document.createElement('input');
+                                field.type = 'text';
+                                field.className = 'form-control form-control-sm';
+                                field.maxLength = 190;
+                                field.placeholder = path.split('/').pop().replace(/\.pdf$/i, '');
+                                field.value = titles[path] || '';
+                                field.dataset.pdfTitlePath = path;
+                                field.addEventListener('input', save);
+                                fieldWrap.append(field);
+                                row.append(file, fieldWrap);
+                                rows.append(row);
+                            });
+                            save();
+                        };
+                        function save() {
+                            const next = {};
+                            rows.querySelectorAll('[data-pdf-title-path]').forEach(field => {
+                                if (field.value.trim()) next[field.dataset.pdfTitlePath] = field.value.trim();
+                            });
+                            hidden.value = JSON.stringify(next);
+                        }
+                        all?.addEventListener('change', () => { boxes.forEach(box => box.checked = all.checked); sync(); });
+                        boxes.forEach(box => box.addEventListener('change', () => {
+                            if (all) all.checked = boxes.length > 0 && boxes.every(item => item.checked);
+                            sync();
+                        }));
+                        if (all) all.checked = boxes.length > 0 && boxes.every(item => item.checked);
+                        sync();
+                    })();
                     </script>
                 <?php else: ?>
                     <p class="small text-muted"><?php echo Text::_('COM_UAFLIPBOOK_NO_PDFS'); ?></p>
