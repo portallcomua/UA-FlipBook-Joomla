@@ -11,21 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compare archives with current source
+      - name: Inspect new Joomla routing classes
         run: |
           set -euo pipefail
-          mkdir -p /tmp/uaf-112/component /tmp/uaf-112/plugin
+          mkdir -p /tmp/uaf-112/component
           unzip -q UA-FlipBook-Joomla-1.1.2.zip -d /tmp/uaf-112/component
-          unzip -q plg_content_uaflipbook-1.1.2.zip -d /tmp/uaf-112/plugin
-          for f in admin/services/provider.php admin/src/Model/License.php admin/src/Model/Project.php admin/src/View/Dashboard/HtmlView.php script.php site/services/provider.php uaflipbook.xml; do
-            echo "=== COMPONENT DIFF: $f ==="
-            diff -u "component/$f" "/tmp/uaf-112/component/$f" || true
-          done
-          echo '=== PLUGIN MANIFEST DIFF ==='
-          diff -u plugin-content/uaflipbook/uaflipbook.xml /tmp/uaf-112/plugin/uaflipbook.xml || true
-          echo '=== ARCHIVE COMPONENT MANIFEST ==='
-          cat /tmp/uaf-112/component/uaflipbook.xml
-          echo '=== ARCHIVE PLUGIN MANIFEST ==='
-          cat /tmp/uaf-112/plugin/uaflipbook.xml
-          echo '=== NEW ARCHIVE FILES ==='
-          find /tmp/uaf-112/component -type f | sort
+          echo '=== ADMIN COMPONENT CLASS ==='
+          cat /tmp/uaf-112/component/admin/src/Extension/UAFlipBookComponent.php
+          echo '=== SITE ROUTER ==='
+          cat /tmp/uaf-112/component/site/src/Service/Router.php
+          echo '=== ADMIN PROVIDER ==='
+          cat /tmp/uaf-112/component/admin/services/provider.php
+          echo '=== SITE PROVIDER ==='
+          cat /tmp/uaf-112/component/site/services/provider.php
