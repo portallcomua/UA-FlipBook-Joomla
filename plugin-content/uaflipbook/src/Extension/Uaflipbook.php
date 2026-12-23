@@ -6,6 +6,7 @@ namespace UAServer\Plugin\Content\Uaflipbook\Extension;
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseInterface;
@@ -45,7 +46,7 @@ final class Uaflipbook extends CMSPlugin implements SubscriberInterface
         }
 
         if (!is_object($article) || !isset($article->text) || !is_string($article->text)
-            || !str_contains($article->text, '{uaflipbook')) {
+            || stripos($article->text, '{uaflipbook') === false) {
             return;
         }
 
@@ -66,11 +67,11 @@ final class Uaflipbook extends CMSPlugin implements SubscriberInterface
                     $db->setQuery($query);
                     $catalog = $db->loadObject();
                 } catch (\Throwable $e) {
-                    return '<p class="alert alert-warning">UA FlipBook: catalog could not be loaded.</p>';
+                    return '<p class="alert alert-warning">' . htmlspecialchars(Text::_('PLG_CONTENT_UAFLIPBOOK_CATALOG_LOAD_FAILED'), ENT_QUOTES, 'UTF-8') . '</p>';
                 }
 
                 if (!$catalog) {
-                    return '<p class="alert alert-warning">UA FlipBook: catalog ' . $id . ' was not found.</p>';
+                    return '<p class="alert alert-warning">' . htmlspecialchars(Text::sprintf('PLG_CONTENT_UAFLIPBOOK_CATALOG_NOT_FOUND', $id), ENT_QUOTES, 'UTF-8') . '</p>';
                 }
 
                 $src = Uri::root() . 'index.php?option=com_uaflipbook&view=catalog&id=' . $id . '&tmpl=component';
