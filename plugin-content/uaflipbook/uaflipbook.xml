@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension type="plugin" group="content" method="upgrade">
   <name>plg_content_uaflipbook</name>
-  <version>1.0.8</version>
+  <version>1.1.0</version>
   <creationDate>December 2026</creationDate>
   <author>UAServer</author>
   <description>Embed UA FlipBook catalogs in Joomla articles with {uaflipbook id=1}.</description>
@@ -16,4 +16,7 @@
     <language tag="uk-UA">language/uk-UA/plg_content_uaflipbook.ini</language>
     <language tag="en-GB">language/en-GB/plg_content_uaflipbook.ini</language>
   </languages>
+  <updateservers>
+    <server type="extension" priority="1" name="UA FlipBook Content Plugin">https://raw.githubusercontent.com/portallcomua/UA-FlipBook-Joomla/main/updates.xml</server>
+  </updateservers>
 </extension>
