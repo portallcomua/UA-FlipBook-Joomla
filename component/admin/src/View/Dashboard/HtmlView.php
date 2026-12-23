@@ -56,14 +56,14 @@ class HtmlView extends BaseHtmlView
                     continue;
                 }
                 try {
-                    $iterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($base, \\FilesystemIterator::SKIP_DOTS));
+                    $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
                     foreach ($iterator as $entry) {
                         $real = $entry->getRealPath();
                         if ($entry->isFile() && $real && strtolower($entry->getExtension()) === 'pdf') {
                             $found[$real] = true;
                         }
                     }
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     // Ignore inaccessible folders in the informational counter.
                 }
             }
