@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <updates>
   <update>
     <name>UA FlipBook Joomla</name>
@@ -11,9 +11,12 @@
     <downloads>
       <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.1.5/UA-FlipBook-Joomla-1.1.5.zip</downloadurl>
     </downloads>
-    <tags><tag>stable</tag></tags>
-    <targetplatform name="joomla" version="^(4\.4|5|6)\."/>
+    <tags>
+      <tag>stable</tag>
+    </tags>
+    <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
+    <sha256>571d6ddaec94b8d144a62578d34720d0c39f438905362cdc2dc3eddbaf4ebe38</sha256>
   </update>
   <update>
     <name>UA FlipBook Content Plugin</name>
@@ -27,8 +30,11 @@
     <downloads>
       <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.1.5/plg_content_uaflipbook-1.1.5.zip</downloadurl>
     </downloads>
-    <tags><tag>stable</tag></tags>
-    <targetplatform name="joomla" version="^(4\.4|5|6)\."/>
+    <tags>
+      <tag>stable</tag>
+    </tags>
+    <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
+    <sha256>236fefaa41578a7d4acc5c5d70d42f4423d61718e422122f7c3d8a5a5a438739</sha256>
   </update>
 </updates>
