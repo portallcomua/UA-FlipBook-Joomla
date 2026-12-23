@@ -11,6 +11,8 @@ $folders = $edit ? (json_decode((string) $edit->folders, true) ?: []) : [];
 $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
 $pdfTitles = $edit ? (json_decode((string) ($edit->pdf_titles ?? ''), true) ?: []) : [];
 $coverFile = (string) ($edit->cover_file ?? ($files[0] ?? ''));
+$siteRoot = rtrim(Uri::root(false), '/') . '/';
+$siteRoot = preg_replace('#/administrator/?$#i', '/', $siteRoot);
 $previewPage = max(1, (int) ($edit->preview_page ?? 1));
 $webAssets = $this->getDocument()->getWebAssetManager();
 $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflipbook/js/cover-picker.js', [], ['defer' => true, 'type' => 'module']);
@@ -87,10 +89,11 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                         </div>
                         <div class="col-md-4">
                             <label class="form-label" for="uafb-cover-file"><?php echo Text::_('COM_UAFLIPBOOK_COVER_FILE'); ?></label>
-                            <select id="uafb-cover-file" class="form-select" name="cover_file">
+                            <select id="uafb-cover-file" class="form-select" name="cover_file" data-cover-file-select>
                                 <option value=""><?php echo Text::_('COM_UAFLIPBOOK_FIRST_PDF_COVER'); ?></option>
-                                <?php foreach ($files as $file): ?>
-                                    <option value="<?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $coverFile === $file ? 'selected' : ''; ?>><?php echo htmlspecialchars(basename($file), ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php foreach (array_values(array_unique(array_merge($files, $this->availableFiles))) as $file): ?>
+                                    <?php $fileUrl = $siteRoot . implode('/', array_map('rawurlencode', explode('/', $file))); ?>
+                                    <option value="<?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>" data-pdf-url="<?php echo htmlspecialchars($fileUrl, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $coverFile === $file ? 'selected' : ''; ?>><?php echo htmlspecialchars(basename($file), ENT_QUOTES, 'UTF-8'); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
