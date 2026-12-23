@@ -2,7 +2,7 @@
 <extension type="component" method="upgrade" version="4.0" scriptfile="script.php">
   <name>com_uaflipbook</name>
   <author>UAServer</author>
-  <version>1.0.3</version>
+  <version>1.0.4</version>
   <description>UA FlipBook PDF Catalogs</description>
   <license>GPL-2.0-or-later</license>
   <namespace path="src">UAServer\Component\UAFlipBook</namespace>
@@ -11,15 +11,26 @@
     <menu>UA FlipBook</menu>
     <files folder="admin">
       <filename>services/provider.php</filename>
-      <folder>src</folder><folder>tmpl</folder><folder>language</folder><folder>sql</folder>
+      <folder>src</folder>
+      <folder>tmpl</folder>
+      <folder>language</folder>
+      <folder>sql</folder>
     </files>
   </administration>
   <site>
     <files folder="site">
       <filename>services/provider.php</filename>
-      <folder>src</folder><folder>tmpl</folder><folder>language</folder>
+      <folder>src</folder>
+      <folder>tmpl</folder>
+      <folder>language</folder>
     </files>
   </site>
-  <media destination="com_uaflipbook" folder="media"><folder>css</folder><folder>js</folder><folder>vendor</folder></media>
-  <updateservers><server type="extension" name="UA FlipBook">https://raw.githubusercontent.com/portallcomua/UA-FlipBook-Joomla/main/updates.xml</server></updateservers>
+  <media destination="com_uaflipbook" folder="media">
+    <folder>css</folder>
+    <folder>js</folder>
+    <folder>vendor</folder>
+  </media>
+  <updateservers>
+    <server type="extension" name="UA FlipBook">https://raw.githubusercontent.com/portallcomua/UA-FlipBook-Joomla/main/updates.xml</server>
+  </updateservers>
 </extension>
