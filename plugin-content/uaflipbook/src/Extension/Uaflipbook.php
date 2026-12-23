@@ -1,13 +1,15 @@
 <?php
-namespace UAServer\Plugin\Content\Uaflipbook\Extension;
+declare(strict_types=1);
+
+namespace UAServer\\Plugin\\Content\\Uaflipbook\\Extension;
 
 defined('_JEXEC') or die;
 
-use Joomla\CMS\Factory;
-use Joomla\CMS\Plugin\CMSPlugin;
-use Joomla\CMS\Uri\Uri;
-use Joomla\Database\DatabaseInterface;
-use Joomla\Event\SubscriberInterface;
+use Joomla\\CMS\\Factory;
+use Joomla\\CMS\\Plugin\\CMSPlugin;
+use Joomla\\CMS\\Uri\\Uri;
+use Joomla\\Database\\DatabaseInterface;
+use Joomla\\Event\\SubscriberInterface;
 
 final class Uaflipbook extends CMSPlugin implements SubscriberInterface
 {
@@ -18,16 +20,38 @@ final class Uaflipbook extends CMSPlugin implements SubscriberInterface
         return ['onContentPrepare' => 'onContentPrepare'];
     }
 
-    public function onContentPrepare(string $context, &$article, &$params, int $page = 0): void
+    /**
+     * Supports Joomla 4 legacy GenericEvent and Joomla 5/6 ContentPrepareEvent.
+     * Joomla 5+ passes one event object, not the legacy positional arguments.
+     */
+    public function onContentPrepare($event): void
     {
+        if (!is_object($event) || !method_exists($event, 'getArguments')) {
+            return;
+        }
+
+        $arguments = $event->getArguments();
+        if (!is_array($arguments)) {
+            return;
+        }
+
+        // Joomla 4 uses the legacy numeric order; Joomla 5/6 expose named arguments.
+        if (array_is_list($arguments)) {
+            $context = (string) ($arguments[0] ?? '');
+            $article = $arguments[1] ?? null;
+        } else {
+            $context = (string) ($arguments['context'] ?? '');
+            $article = $arguments['subject'] ?? $arguments['item'] ?? null;
+        }
+
         if (!is_object($article) || !isset($article->text) || !is_string($article->text)
             || !str_contains($article->text, '{uaflipbook')) {
             return;
         }
 
         $article->text = preg_replace_callback(
-            '/\{uaflipbook\s+(?:id\s*=\s*)?(\d+)\s*\}/i',
-            function (array $match): string {
+            '/\\{uaflipbook\\s+(?:id\\s*=\\s*)?(\\d+)\\s*\\}/i',
+            static function (array $match): string {
                 $id = (int) $match[1];
                 if ($id < 1) {
                     return '';
@@ -41,8 +65,8 @@ final class Uaflipbook extends CMSPlugin implements SubscriberInterface
                         ->where($db->quoteName('id') . ' = ' . $id);
                     $db->setQuery($query);
                     $catalog = $db->loadObject();
-                } catch (\Throwable $e) {
-                    return '';
+                } catch (\\Throwable $e) {
+                    return '<p class="alert alert-warning">UA FlipBook: catalog could not be loaded.</p>';
                 }
 
                 if (!$catalog) {
