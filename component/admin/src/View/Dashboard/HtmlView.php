@@ -13,7 +13,7 @@ class HtmlView extends BaseHtmlView
     public string $checkoutUrl = '';
     public string $privatUrl = '';
     public string $price = '';
-    public string $version = '1.0.5';
+    public string $version = '1.0.6';
     public ?object $editItem = null;
     public array $availableFiles = [];
     public int $pdfCount = 0;
@@ -79,22 +79,18 @@ class HtmlView extends BaseHtmlView
             $this->editItem = $db->loadObject();
         }
 
-        $base = JPATH_ROOT . '/images/pdf';
         $root = realpath(JPATH_ROOT);
-        if (is_dir($base)) {
+        foreach ([JPATH_ROOT . '/images/pdf', JPATH_ROOT . '/images/flipbook'] as $base) {
+            if (!is_dir($base)) continue;
             try {
                 $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
                 foreach ($iterator as $file) {
-                    if (!$file->isFile() || strtolower($file->getExtension()) !== 'pdf') {
-                        continue;
-                    }
+                    if (!$file->isFile() || strtolower($file->getExtension()) !== 'pdf') continue;
                     $real = $file->getRealPath();
                     if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR)) {
                         $this->availableFiles[] = str_replace(JPATH_ROOT . DIRECTORY_SEPARATOR, '', $real);
                     }
-                    if (count($this->availableFiles) >= 500) {
-                        break;
-                    }
+                    if (count($this->availableFiles) >= 500) break 2;
                 }
             } catch (\Throwable $e) {
             }
