@@ -1,6 +1,6 @@
 <?php
 defined('_JEXEC') or die;use Joomla\CMS\HTML\HTMLHelper;use Joomla\CMS\Router\Route;use Joomla\CMS\Language\Text;
-$pro=!empty($this->license['valid']);$n=count($this->items);$edit=$this->editItem;$folders=$edit?json_decode((string)$edit->folders,true)?:[]:[];$files=$edit?json_decode((string)$edit->files,true)?:[];
+$pro=!empty($this->license['valid']);$n=count($this->items);$edit=$this->editItem;$folders=[];$files=[];if($edit){$folders=json_decode((string)$edit->folders,true)?:[];$files=json_decode((string)$edit->files,true)?:[];}
 ?>
 <div class="container-fluid"><h1><?php echo Text::_('COM_UAFLIPBOOK_ADMIN_TITLE');?></h1><p>PDF catalogs · v1.0.0</p>
 <?php if(!$pro):?><div class="alert alert-info"><?php echo Text::_('COM_UAFLIPBOOK_FREE_STATUS');?>: <?php echo $n;?> / 2 <?php echo Text::_('COM_UAFLIPBOOK_CATALOGS_USED');?>; <?php echo Text::_('COM_UAFLIPBOOK_MAX_TEN_PDFS');?>. <?php if($this->checkoutUrl):?><a class="btn btn-success btn-sm" href="<?php echo htmlspecialchars($this->checkoutUrl,ENT_QUOTES,'UTF-8');?>" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_UPGRADE');?> <?php echo htmlspecialchars($this->price,ENT_QUOTES,'UTF-8');?></a><?php else:?><?php echo Text::_('COM_UAFLIPBOOK_CONFIGURE_PAYBOX');?> <code>ua-flipbook-joomla</code>.<?php endif;?></div><?php else:?><div class="alert alert-success"><?php echo Text::_('COM_UAFLIPBOOK_PRO_ACTIVE');?></div><?php endif;?>
