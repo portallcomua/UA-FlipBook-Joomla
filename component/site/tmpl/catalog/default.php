@@ -23,7 +23,7 @@ $pdfJson = json_encode(
     data-pdf-label="<?php echo Text::_('COM_UAFLIPBOOK_PDF_LABEL'); ?>"
     data-pdf-error="<?php echo Text::_('COM_UAFLIPBOOK_PDF_LOAD_ERROR'); ?>"
     style="--uafb-columns:<?php echo max(2, min(6, (int) ($this->catalog->columns_count ?? 3))); ?>;"
-    data-display-mode="<?php echo htmlspecialchars((string) ($this->catalog->display_mode ?? 'grid'), ENT_QUOTES, 'UTF-8'); ?>"
+    data-display-mode="<?php echo htmlspecialchars((string) ($this->catalog->display_mode ?? 'grid'), ENT_QUOTES, 'UTF-8'); ?>" class="uaflipbook-catalog uafb-layout-<?php echo htmlspecialchars((string) ($this->catalog->display_mode ?? 'grid'), ENT_QUOTES, 'UTF-8'); ?>"
 >
     <header class="uafb-heading">
         <div>
