@@ -2,7 +2,7 @@
 <extension type="component" method="upgrade" version="4.0" scriptfile="script.php">
   <name>com_uaflipbook</name>
   <author>UAServer</author>
-  <version>1.0.8</version>
+  <version>1.0.9</version>
   <description>UA FlipBook PDF Catalogs</description>
   <license>GPL-2.0-or-later</license>
   <namespace path="src">UAServer\Component\UAFlipBook</namespace>
