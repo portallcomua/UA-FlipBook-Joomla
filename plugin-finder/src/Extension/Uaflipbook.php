@@ -109,7 +109,7 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
             $base = realpath(JPATH_ROOT . '/' . $folder);
             if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) continue;
             try {
-                $iterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($base, \\FilesystemIterator::SKIP_DOTS));
+                $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
                 foreach ($iterator as $entry) {
                     $real = $entry->getRealPath();
                     if ($entry->isFile() && !$entry->isLink() && $real && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && strtolower($entry->getExtension()) === 'pdf') {
@@ -117,11 +117,11 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
                     }
                     if (count($files) >= 500) break 2;
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 // Skip inaccessible folders.
             }
         }
-        $files = array_values(array_unique($files));
+        $files = array_slice(array_values(array_unique($files)), 0, 500);
         $config = new Config();
         $config->setDecodeMemoryLimit(64 * 1024 * 1024);
         $parser = new Parser([], $config);
