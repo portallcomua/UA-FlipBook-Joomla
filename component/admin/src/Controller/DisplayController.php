@@ -206,6 +206,7 @@ class DisplayController extends BaseController
         $input = $app->getInput();
         $id = $input->post->getInt('id');
         $title = trim($input->post->getString('title'));
+        $previewPage = max(1, min(999, $input->post->getInt('preview_page', 1)));
         if ($title === '') {
             $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_TITLE_REQUIRED'), 'error');
             $this->setRedirect('index.php?option=com_uaflipbook');
@@ -253,6 +254,7 @@ class DisplayController extends BaseController
             'description' => strip_tags((string) $input->post->get('description', '', 'RAW')),
             'folders' => json_encode($folders),
             'files' => json_encode($files),
+            'preview_page' => $previewPage,
             'modified' => $now,
         ];
         if ($id) {
