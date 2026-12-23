@@ -36,6 +36,139 @@ class DisplayController extends BaseController
         return array_values(array_unique($paths));
     }
 
+
+    /**
+     * Import a remote PDF into images/flipbook. HTTPS only, redirects are
+     * revalidated, and cURL is pinned to a public IPv4 address to mitigate SSRF.
+     */
+    private function downloadExternalPdf(string $url): string
+    {
+        if (!function_exists('curl_init')) {
+            throw new \RuntimeException('PHP cURL is required.');
+        }
+        $maxBytes = 52428800;
+        $currentUrl = trim($url);
+
+        for ($redirect = 0; $redirect <= 3; $redirect++) {
+            $parts = parse_url($currentUrl);
+            if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+                || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
+                || (isset($parts['port']) && (int) $parts['port'] !== 443)
+                || str_contains((string) $parts['host'], '%')) {
+                throw new \RuntimeException('Only public HTTPS URLs on port 443 are allowed.');
+            }
+            $host = strtolower(rtrim((string) $parts['host'], '.'));
+            if (filter_var($host, FILTER_VALIDATE_IP)) {
+                throw new \RuntimeException('Use a public hostname, not an IP address.');
+            }
+            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+            if (!is_array($records) || !$records) {
+                throw new \RuntimeException('The PDF host could not be resolved.');
+            }
+            $ipv4 = [];
+            foreach ($records as $record) {
+                $address = $record['ip'] ?? ($record['ipv6'] ?? '');
+                if (!$address) continue;
+                if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                    throw new \RuntimeException('The PDF host resolves to a private or reserved network.');
+                }
+                if (isset($record['ip'])) $ipv4[] = $address;
+            }
+            if (!$ipv4) throw new \RuntimeException('The PDF host has no public IPv4 address.');
+
+            $temporary = tempnam(sys_get_temp_dir(), 'uafb-');
+            if ($temporary === false) throw new \RuntimeException('Could not create a temporary file.');
+            $output = fopen($temporary, 'wb');
+            if (!$output) {
+                @unlink($temporary);
+                throw new \RuntimeException('Could not open a temporary file.');
+            }
+            $headers = [];
+            $tooLarge = false;
+            $ch = curl_init($currentUrl);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT => 60,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_RESOLVE => [$host . ':443:' . $ipv4[0]],
+                CURLOPT_USERAGENT => 'UA-FlipBook-PDF-Importer/1.0',
+                CURLOPT_HEADERFUNCTION => static function ($curl, string $line) use (&$headers): int {
+                    $length = strlen($line);
+                    if (preg_match('/^HTTP\//i', $line)) $headers = [];
+                    elseif (str_contains($line, ':')) {
+                        [$name, $value] = explode(':', $line, 2);
+                        $headers[strtolower(trim($name))] = trim($value);
+                    }
+                    return $length;
+                },
+                CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use ($output, $maxBytes, &$tooLarge): int {
+                    $current = ftell($output);
+                    if ($current === false || $current + strlen($chunk) > $maxBytes) {
+                        $tooLarge = true;
+                        return 0;
+                    }
+                    return fwrite($output, $chunk);
+                },
+            ]);
+            $ok = curl_exec($ch);
+            $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $curlError = curl_error($ch);
+            curl_close($ch);
+            fclose($output);
+
+            if ($status >= 300 && $status < 400 && !empty($headers['location'])) {
+                @unlink($temporary);
+                if ($redirect === 3) throw new \RuntimeException('Too many PDF redirects.');
+                $next = trim($headers['location']);
+                if (str_starts_with($next, '/')) $next = 'https://' . $host . $next;
+                elseif (str_starts_with($next, '//')) $next = 'https:' . $next;
+                $currentUrl = $next;
+                continue;
+            }
+            if ($tooLarge) {
+                @unlink($temporary);
+                throw new \RuntimeException('The PDF exceeds the 50 MB limit.');
+            }
+            if ($ok === false || $status !== 200) {
+                @unlink($temporary);
+                throw new \RuntimeException('Download failed (HTTP ' . $status . '): ' . $curlError);
+            }
+            $size = (int) filesize($temporary);
+            $signature = file_get_contents($temporary, false, null, 0, 5);
+            $mime = strtolower(trim(explode(';', (string) ($headers['content-type'] ?? ''))[0]));
+            if ($size < 5 || $size > $maxBytes || $signature !== '%PDF-'
+                || !in_array($mime, ['application/pdf', 'application/octet-stream', 'binary/octet-stream'], true)) {
+                @unlink($temporary);
+                throw new \RuntimeException('The response is not a valid PDF.');
+            }
+
+            $directory = JPATH_ROOT . '/images/flipbook';
+            if (!is_dir($directory) && !Folder::create($directory)) {
+                @unlink($temporary);
+                throw new \RuntimeException('Could not create images/flipbook.');
+            }
+            $urlPath = rawurldecode((string) (parse_url($currentUrl, PHP_URL_PATH) ?: 'catalog.pdf'));
+            $baseName = preg_replace('/[^a-zA-Z0-9._-]+/', '-', basename($urlPath));
+            $baseName = trim((string) $baseName, '.-_');
+            if ($baseName === '' || strtolower(pathinfo($baseName, PATHINFO_EXTENSION)) !== 'pdf') {
+                $baseName = ($baseName ?: 'external-catalog') . '.pdf';
+            }
+            $baseName = substr($baseName, 0, 100);
+            $destination = $directory . '/' . substr(hash('sha256', $url), 0, 12) . '-' . $baseName;
+            if (!is_file($destination) && !rename($temporary, $destination)) {
+                @unlink($temporary);
+                throw new \RuntimeException('Could not save the imported PDF.');
+            }
+            if (is_file($temporary)) @unlink($temporary);
+            return 'images/flipbook/' . basename($destination);
+        }
+        throw new \RuntimeException('External PDF import failed.');
+    }
+
     private function countPdfs(array $files, array $folders): int
     {
         $found = [];
@@ -96,6 +229,17 @@ class DisplayController extends BaseController
             $this->paths($selectedText, true)
         )));
         $folders = $this->paths((string) $input->post->get('folders', '', 'RAW'), false);
+
+        $externalInput = (string) $input->post->get('external_urls', '', 'RAW');
+        $externalUrls = array_values(array_unique(array_filter(array_map('trim', preg_split('/[\r\n]+/', $externalInput) ?: []))));
+        foreach ($externalUrls as $externalUrl) {
+            try {
+                $files[] = $this->downloadExternalPdf($externalUrl);
+            } catch (\Throwable $e) {
+                $app->enqueueMessage(Text::sprintf('COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED', htmlspecialchars($externalUrl, ENT_QUOTES, 'UTF-8'), $e->getMessage()), 'warning');
+            }
+        }
+        $files = array_values(array_unique($files));
 
         if (!\UAServer\Component\UAFlipBook\Administrator\Model\License::isPro() && $this->countPdfs($files, $folders) > 10) {
             $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_FREE_PDF_LIMIT_ERROR'), 'warning');
