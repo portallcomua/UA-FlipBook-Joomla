@@ -42,3 +42,7 @@
 .uafb-layout-magazine .uafb-card:first-child{grid-column:span 2}
 .uafb-layout-magazine .uafb-card:first-child .uafb-cover{aspect-ratio:16/10}
 @media(max-width:560px){.uafb-layout-magazine .uafb-card:first-child{grid-column:span 2}.uafb-layout-list .uafb-card{grid-template-columns:100px minmax(0,1fr);gap:10px}}
+
+.uafb-cover-placeholder{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#64748b;font-size:1.4rem;font-weight:700}
+.uafb-pdf-direct{display:inline-block;margin:8px 2px 0;color:#2563eb;font-size:.86rem;text-decoration:none}
+.uafb-pdf-direct:hover{text-decoration:underline}
