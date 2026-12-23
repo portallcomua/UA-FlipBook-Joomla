@@ -145,42 +145,27 @@
     }
 
     function renderCards() {
-        grid.replaceChildren();
-        filtered.forEach((documentItem) => {
-            const card = document.createElement('article');
-            card.className = 'uafb-card';
-            const button = document.createElement('button');
-            button.className = 'uafb-cover';
-            button.type = 'button';
-            button.setAttribute('aria-label', documentItem.title);
+        const cards = Array.from(grid.querySelectorAll('[data-pdf-card]'));
+        cards.forEach((card, index) => {
+            const documentItem = docs[index];
+            if (!documentItem) return;
+            const button = card.querySelector('[data-open-book]');
+            if (!button) return;
             button.addEventListener('click', () => openBook(documentItem));
-            const heading = document.createElement('h3');
-            const titleLink = document.createElement('a');
-            titleLink.href = documentItem.url;
-            titleLink.target = '_blank';
-            titleLink.rel = 'noopener';
-            titleLink.textContent = documentItem.title;
-            titleLink.setAttribute('aria-label', documentItem.title + ' — PDF');
-            heading.append(titleLink);
-            card.append(button, heading);
-            grid.append(card);
-
             renderCover(documentItem).then((canvas) => {
                 if (button.isConnected) button.replaceChildren(canvas);
-            }).catch(() => {
-                if (button.isConnected) button.textContent = message('pdfLabel', 'PDF');
+            }).catch((error) => {
+                if (button.isConnected) {
+                    const placeholder = document.createElement('span');
+                    placeholder.className = 'uafb-cover-placeholder';
+                    placeholder.textContent = message('pdfLabel', 'PDF');
+                    button.replaceChildren(placeholder);
+                }
+                console.warn('UA FlipBook cover unavailable:', error);
             });
         });
     }
 
-    search?.addEventListener('input', () => {
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => {
-            const term = search.value.trim().toLocaleLowerCase();
-            filtered = docs.filter((item) => item.title.toLocaleLowerCase().includes(term));
-            renderCards();
-        }, 180);
-    });
 
     viewer.querySelector('[data-close]').addEventListener('click', closeViewer);
     viewer.querySelector('[data-prev]').addEventListener('click', () => turn(-1));
