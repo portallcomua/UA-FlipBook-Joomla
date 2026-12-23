@@ -18,7 +18,7 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
 {
     use DatabaseAwareTrait;
 
-    protected $context = 'uaflipbook';
+    protected $context = 'uaflipbooksearch';
     protected $extension = 'com_uaflipbook';
     protected $layout = 'catalog';
     protected $type_title = 'PDF Catalog';
