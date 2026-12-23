@@ -18,7 +18,7 @@ spl_autoload_register(static function (string $class): void {
         return;
     }
 
-    $file = dirname(__DIR__) . '/src/' . str_replace('\\\\', '/', substr($class, strlen($prefix))) . '.php';
+    $file = dirname(__DIR__) . '/src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
     if (is_file($file)) {
         require_once $file;
     }
