@@ -3,7 +3,6 @@ namespace UAServer\Component\UAFlipBook\Administrator\View\Dashboard;
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
-use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\Database\DatabaseInterface;
 
