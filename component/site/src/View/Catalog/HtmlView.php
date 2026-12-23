@@ -34,7 +34,7 @@ class HtmlView extends BaseHtmlView
         $found = [];
         $root = realpath(JPATH_ROOT);
         $add = static function (string $path) use (&$found, $root): void {
-            $path = ltrim(str_replace('\\\\', '/', $path), '/');
+            $path = ltrim(str_replace('\\', '/', $path), '/');
             if (!$path || str_contains($path, '..') || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'pdf') return;
             $real = realpath(JPATH_ROOT . '/' . $path);
             if (!$real || !$root || !str_starts_with($real, $root . DIRECTORY_SEPARATOR) || !is_file($real) || !is_readable($real)) return;
@@ -48,7 +48,7 @@ class HtmlView extends BaseHtmlView
 
         foreach ($files as $file) $add((string) $file);
         foreach ($folders as $folder) {
-            $folder = trim(str_replace('\\\\', '/', (string) $folder), '/');
+            $folder = trim(str_replace('\\', '/', (string) $folder), '/');
             $base = realpath(JPATH_ROOT . '/' . $folder);
             if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) continue;
             try {
