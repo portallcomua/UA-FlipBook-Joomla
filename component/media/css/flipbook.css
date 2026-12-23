@@ -31,7 +31,7 @@
 .uafb-card h3 a:hover{text-decoration:underline}
 .uafb-category-card,.uafb-card,.uafb-category-link,.uafb-card h3{box-sizing:border-box}
 .uafb-viewer[hidden]{display:none!important}
-@media(max-width:900px){.uafb-category-grid,.uafb-grid{grid-template-columns:repeat(min(2,var(--uafb-columns,3)),minmax(0,1fr))}}
+@media(max-width:900px){.uafb-category-grid,.uafb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.uaflipbook-catalog.uafb-category-list{width:calc(100% - 24px);margin:24px auto}.uafb-category-grid,.uafb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.uafb-category-card,.uafb-card{padding:8px;border-radius:11px}.uafb-category-cover{margin-bottom:9px;padding:6px}.uafb-category-card h2{font-size:.94rem}.uafb-category-card p{font-size:.82rem}.uafb-card h3{font-size:.88rem!important;line-height:1.35!important;margin-top:8px}}
 @media(max-width:360px){.uafb-category-grid,.uafb-grid{grid-template-columns:minmax(0,1fr)}}
 
