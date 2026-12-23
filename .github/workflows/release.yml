@@ -48,10 +48,10 @@ jobs:
       - name: Publish or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v\${{ env.VERSION }}
-          name: UA FlipBook Joomla \${{ env.VERSION }}
-          files: UA-FlipBook-Joomla-\${{ env.VERSION }}.zip
+          tag_name: v${{ env.VERSION }}
+          name: UA FlipBook Joomla ${{ env.VERSION }}
+          files: UA-FlipBook-Joomla-${{ env.VERSION }}.zip
           make_latest: true
           fail_on_unmatched_files: true
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
