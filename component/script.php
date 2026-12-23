@@ -32,7 +32,7 @@ class com_uaflipbookInstallerScript
             ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1,
             ' . $db->quoteName('pdf_titles') . ' mediumtext NULL,
             ' . $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3,
-            ' . $db->quoteName('display_mode') . " varchar(20) NOT NULL DEFAULT 'grid',
+            ' . $db->quoteName('display_mode') . ' varchar(20) NOT NULL DEFAULT ' . $db->quote('grid') . ',
             ' . $db->quoteName('cover_file') . ' varchar(500) NULL,
             ' . $db->quoteName('created') . ' datetime NOT NULL,
             ' . $db->quoteName('modified') . ' datetime NOT NULL,
