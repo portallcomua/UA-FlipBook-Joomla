@@ -41,7 +41,11 @@ final class Project
     public static function bannerHtml(): string
     {
         $data = self::data();
-        $html = (string) ($data['project_banner_html'] ?? $data['banner_html'] ?? $data['html'] ?? '');
+        // The project-config endpoint always returns project_banner_html (possibly empty).
+        // Fall back to the active paid ad returned by /ad/{slug} when no static banner is configured.
+        $html = trim((string) ($data['project_banner_html'] ?? ''));
+        if ($html === '') $html = trim((string) ($data['banner_html'] ?? ''));
+        if ($html === '') $html = trim((string) ($data['html'] ?? ''));
         return self::sanitizeBannerHtml($html);
     }
 
