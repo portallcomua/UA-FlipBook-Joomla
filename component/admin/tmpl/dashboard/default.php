@@ -9,6 +9,9 @@ $pro = !empty($this->license['valid']);
 $edit = $this->editItem;
 $folders = $edit ? (json_decode((string) $edit->folders, true) ?: []) : [];
 $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
+$previewPage = max(1, (int) ($edit->preview_page ?? 1));
+$webAssets = $this->getDocument()->getWebAssetManager();
+$webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflipbook/js/cover-picker.js', [], ['defer' => true, 'type' => 'module']);
 ?>
 <div class="container-fluid">
     <h1><?php echo Text::_('COM_UAFLIPBOOK_ADMIN_TITLE'); ?></h1>
@@ -61,6 +64,26 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
                 <input class="form-control mb-2" name="title" required maxlength="190" value="<?php echo htmlspecialchars((string) ($edit->title ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <label><?php echo Text::_('COM_UAFLIPBOOK_DESCRIPTION'); ?></label>
                 <textarea class="form-control mb-2" name="description"><?php echo htmlspecialchars((string) ($edit->description ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                <label for="uafb-preview-page"><?php echo Text::_('COM_UAFLIPBOOK_COVER_PAGE'); ?></label>
+                <div class="row g-2 align-items-start mb-3">
+                    <div class="col-md-3">
+                        <input id="uafb-preview-page" class="form-control" type="number" name="preview_page" min="1" max="999" value="<?php echo $previewPage; ?>" data-cover-page>
+                        <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_COVER_PAGE_HELP'); ?></div>
+                        <div class="btn-group mt-2" role="group">
+                            <button class="btn btn-outline-secondary" type="button" data-cover-prev>‹</button>
+                            <button class="btn btn-outline-secondary" type="button" data-cover-next>›</button>
+                            <button class="btn btn-primary" type="button" data-cover-preview><?php echo Text::_('COM_UAFLIPBOOK_PREVIEW_COVER'); ?></button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-2 text-center" style="min-height:180px;background:#f5f5f5">
+                            <canvas data-cover-canvas style="max-width:100%;max-height:260px"></canvas>
+                            <div class="small text-muted" data-cover-status><?php echo $this->previewPdfUrl ? Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_HINT') : Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_NO_PDF'); ?></div>
+                        </div>
+                    </div>
+                </div>
+                <input type="hidden" data-cover-pdf-url value="<?php echo htmlspecialchars($this->previewPdfUrl, ENT_QUOTES, 'UTF-8'); ?>">
+
                 <label><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></label>
                 <textarea class="form-control mb-2" name="folders" rows="3" placeholder="images/pdf/fridges&#10;images/catalogs/fridges"><?php echo htmlspecialchars(implode("\n", $folders), ENT_QUOTES, 'UTF-8'); ?></textarea>
                 <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS_HELP'); ?></div>
