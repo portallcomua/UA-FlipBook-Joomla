@@ -13,6 +13,7 @@ require_once JPATH_ADMINISTRATOR . '/components/com_uaflipbook/src/Model/Project
 class HtmlView extends BaseHtmlView
 {
     public array $items = [];
+    public int $columnsCount = 3;
     public string $bannerHtml = '';
     public string $allProjectsUrl = 'https://uaserver.pp.ua/';
 
@@ -47,6 +48,9 @@ class HtmlView extends BaseHtmlView
         foreach ($this->items as $item) {
             $item->preview_url = '';
             $candidates = json_decode((string) $item->files, true) ?: [];
+            if (!empty($item->cover_file)) array_unshift($candidates, (string) $item->cover_file);
+            $item->columns_count = max(2, min(6, (int) ($item->columns_count ?? 3)));
+            $item->display_mode = in_array(($item->display_mode ?? 'grid'), ['grid', 'list', 'magazine'], true) ? $item->display_mode : 'grid';
             $folders = json_decode((string) $item->folders, true) ?: [];
             foreach ($folders as $folder) {
                 $base = realpath(JPATH_ROOT . '/' . trim(str_replace('\\', '/', (string) $folder), '/'));
