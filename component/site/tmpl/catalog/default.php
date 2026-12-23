@@ -35,7 +35,17 @@ $pdfJson = json_encode(
 
     </header>
 
-    <div class="uafb-grid" data-grid></div>
+    <div class="uafb-grid" data-grid>
+        <?php foreach ($this->pdfs as $pdf): ?>
+            <article class="uafb-card" data-pdf-card>
+                <button class="uafb-cover" type="button" data-open-book aria-label="<?php echo htmlspecialchars($pdf['title'], ENT_QUOTES, 'UTF-8'); ?>">
+                    <span class="uafb-cover-placeholder">PDF</span>
+                </button>
+                <h3><a href="<?php echo htmlspecialchars($pdf['url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($pdf['title'], ENT_QUOTES, 'UTF-8'); ?></a></h3>
+                <a class="uafb-pdf-direct" href="<?php echo htmlspecialchars($pdf['url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_OPEN_PDF'); ?></a>
+            </article>
+        <?php endforeach; ?>
+    </div>
     <nav class="uafb-pagination" data-pagination></nav>
     <script type="application/json" data-pdfs><?php echo $pdfJson; ?></script>
 
