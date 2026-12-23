@@ -5,6 +5,7 @@ defined('_JEXEC') or die;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\Database\DatabaseInterface;
+use Joomla\CMS\Uri\Uri;
 
 class HtmlView extends BaseHtmlView
 {
@@ -21,6 +22,7 @@ class HtmlView extends BaseHtmlView
     public int $freeCatalogsRemaining = 2;
     public array $licenseCredentials = [];
     public array $pdfCounts = [];
+    public string $previewPdfUrl = '';
     public string $bannerHtml = '';
     public string $allProjectsUrl = 'https://uaserver.pp.ua/';
 
@@ -105,6 +107,32 @@ class HtmlView extends BaseHtmlView
             }
         }
         sort($this->availableFiles, SORT_NATURAL | SORT_FLAG_CASE);
+        $previewCandidates = [];
+        if ($this->editItem) {
+            $previewCandidates = json_decode((string) $this->editItem->files, true) ?: [];
+            $editFolders = json_decode((string) $this->editItem->folders, true) ?: [];
+            foreach ($this->availableFiles as $candidate) {
+                foreach ($editFolders as $folder) {
+                    $folder = trim(str_replace('\\\\', '/', (string) $folder), '/');
+                    if ($folder !== '' && str_starts_with($candidate, $folder . '/')) {
+                        $previewCandidates[] = $candidate;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!$previewCandidates) $previewCandidates = $this->availableFiles;
+        $root = realpath(JPATH_ROOT);
+        foreach ($previewCandidates as $candidate) {
+            $candidate = ltrim(str_replace('\\\\', '/', (string) $candidate), '/');
+            if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') continue;
+            $real = realpath(JPATH_ROOT . '/' . $candidate);
+            if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && is_file($real) && is_readable($real)) {
+                $this->previewPdfUrl = rtrim(Uri::root(), '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $candidate)));
+                break;
+            }
+        }
+
 
         $this->license = \UAServer\Component\UAFlipBook\Administrator\Model\License::status();
         $this->licenseCredentials = \UAServer\Component\UAFlipBook\Administrator\Model\License::credentials();
