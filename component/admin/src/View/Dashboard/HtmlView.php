@@ -14,7 +14,7 @@ class HtmlView extends BaseHtmlView
     public string $checkoutUrl = '';
     public string $privatUrl = '';
     public string $price = '';
-    public string $version = '1.1.3';
+    public string $version = '1.1.4';
     public ?object $editItem = null;
     public array $availableFiles = [];
     public int $pdfCount = 0;
@@ -111,15 +111,26 @@ class HtmlView extends BaseHtmlView
         if ($this->editItem) {
             $previewCandidates = json_decode((string) $this->editItem->files, true) ?: [];
             $editFolders = json_decode((string) $this->editItem->folders, true) ?: [];
-            foreach ($this->availableFiles as $candidate) {
-                foreach ($editFolders as $folder) {
-                    $folder = trim(str_replace('\\', '/', (string) $folder), '/');
-                    if ($folder !== '' && str_starts_with($candidate, $folder . '/')) {
-                        $previewCandidates[] = $candidate;
-                        break;
+            foreach ($editFolders as $folder) {
+                $folder = trim(str_replace('\\', '/', (string) $folder), '/');
+                if ($folder === '' || str_contains($folder, '..')) continue;
+                $base = realpath(JPATH_ROOT . '/' . $folder);
+                if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) continue;
+                try {
+                    $iterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($base, \\FilesystemIterator::SKIP_DOTS));
+                    foreach ($iterator as $entry) {
+                        $real = $entry->getRealPath();
+                        if ($entry->isFile() && $real && strtolower($entry->getExtension()) === 'pdf'
+                            && str_starts_with($real, $root . DIRECTORY_SEPARATOR)) {
+                            $previewCandidates[] = str_replace(JPATH_ROOT . DIRECTORY_SEPARATOR, '', $real);
+                        }
                     }
+                } catch (\\Throwable $e) {
+                    // Ignore inaccessible folders in the cover picker.
                 }
             }
+            $previewCandidates = array_values(array_unique($previewCandidates));
+            sort($previewCandidates, SORT_NATURAL | SORT_FLAG_CASE);
         }
         if (!$previewCandidates) $previewCandidates = $this->availableFiles;
         $root = realpath(JPATH_ROOT);
