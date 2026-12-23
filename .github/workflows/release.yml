@@ -24,6 +24,8 @@ jobs:
           set -euo pipefail
           find component plugin-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
           node --check component/media/js/flipbook.js
+          node --check component/media/js/cover-picker.js
+          node --check component/media/js/catalog-covers.js
           find . -name '*.xml' -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
             php -r '$x=simplexml_load_file($argv[1]); if (!$x) { fwrite(STDERR, "Invalid XML: ".$argv[1].PHP_EOL); exit(1); }' "$f"
           done
@@ -91,8 +93,8 @@ jobs:
               throw new RuntimeException('Content plugin case-insensitive tag detection or localized errors are missing.');
           }
           $requiredLanguageKeys = [
-              ['component/admin/language/uk-UA/com_uaflipbook.ini', 'COM_UAFLIPBOOK_EMBED_CODE', 'COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED'],
-              ['component/admin/language/en-GB/com_uaflipbook.ini', 'COM_UAFLIPBOOK_EMBED_CODE', 'COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED'],
+              ['component/admin/language/uk-UA/com_uaflipbook.ini', 'COM_UAFLIPBOOK_EMBED_CODE', 'COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED', 'COM_UAFLIPBOOK_COVER_PAGE'],
+              ['component/admin/language/en-GB/com_uaflipbook.ini', 'COM_UAFLIPBOOK_EMBED_CODE', 'COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED', 'COM_UAFLIPBOOK_COVER_PAGE'],
               ['component/site/language/uk-UA/com_uaflipbook.ini', 'COM_UAFLIPBOOK_MORE_TOOLS'],
               ['component/site/language/en-GB/com_uaflipbook.ini', 'COM_UAFLIPBOOK_MORE_TOOLS'],
           ];
