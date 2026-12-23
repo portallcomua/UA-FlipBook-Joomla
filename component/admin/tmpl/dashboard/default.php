@@ -64,6 +64,9 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
                 <label><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></label>
                 <textarea class="form-control mb-2" name="folders" rows="3" placeholder="images/pdf/fridges&#10;images/catalogs/fridges"><?php echo htmlspecialchars(implode("\n", $folders), ENT_QUOTES, 'UTF-8'); ?></textarea>
                 <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS_HELP'); ?></div>
+                <label><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS'); ?></label>
+                <textarea class="form-control mb-2" name="external_urls" rows="3" placeholder="https://example.com/catalog.pdf"></textarea>
+                <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS_HELP'); ?></div>
                 <label><?php echo Text::_('COM_UAFLIPBOOK_FILES'); ?></label>
                 <textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
                 <?php if ($this->availableFiles): ?>
@@ -110,8 +113,8 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
                         <td><?php echo htmlspecialchars($item->created, ENT_QUOTES, 'UTF-8'); ?></td>
                         <td>
                             <a class="btn btn-sm btn-outline-primary" href="<?php echo Route::_('index.php?option=com_uaflipbook&edit_id=' . (int) $item->id); ?>"><?php echo Text::_('COM_UAFLIPBOOK_EDIT'); ?></a>
-                            <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="<?php $siteRoot = rtrim(Uri::root(), '/') . '/'; $siteRoot = preg_replace('#/administrator/$#', '/', $siteRoot); echo htmlspecialchars($siteRoot . 'index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id, ENT_QUOTES, 'UTF-8'); ?>"><?php echo Text::_('COM_UAFLIPBOOK_PREVIEW'); ?></a>
-                            <div class="small mt-1"><span><?php echo Text::_('COM_UAFLIPBOOK_EMBED_CODE'); ?>:</span> <code>{uaflipbook id=<?php echo (int) $item->id; ?>}</code></div>
+                            <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="<?php $siteRoot = rtrim(Uri::root(false), '/') . '/'; $siteRoot = preg_replace('#/administrator/?$#i', '/', $siteRoot); echo htmlspecialchars($siteRoot . 'index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id, ENT_QUOTES, 'UTF-8'); ?>"><?php echo Text::_('COM_UAFLIPBOOK_PREVIEW'); ?></a>
+                            <div class="small mt-1"><span><?php echo Text::_('COM_UAFLIPBOOK_EMBED_CODE'); ?>:</span> <code>{uaflipbook id=<?php echo (int) $item->id; ?>}</code> <button type="button" class="btn btn-sm btn-link" onclick="navigator.clipboard.writeText('{uaflipbook id=<?php echo (int) $item->id; ?>}')"><?php echo Text::_('COM_UAFLIPBOOK_COPY_CODE'); ?></button></div>
                             <form class="d-inline" method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.delete'); ?>">
                                 <input type="hidden" name="id" value="<?php echo (int) $item->id; ?>">
                                 <button class="btn btn-sm btn-outline-danger"><?php echo Text::_('COM_UAFLIPBOOK_DELETE'); ?></button>
