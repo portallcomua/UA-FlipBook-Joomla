@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<metadata><layout title="COM_UAFLIPBOOK_CATALOG_VIEW"><message>COM_UAFLIPBOOK_CATALOG_VIEW_DESC</message></layout><fields name="request"><fieldset name="request"><field name="id" type="sql" label="COM_UAFLIPBOOK_SELECT_CATALOG" query="SELECT id AS value, title AS text FROM #__uaflipbook_catalogs ORDER BY title" key_field="value" value_field="text" required="true" /></fieldset></fields></metadata>
