@@ -82,9 +82,13 @@ jobs:
           $adminController = file_get_contents('component/admin/src/Controller/DisplayController.php');
           $dashboardView = file_get_contents('component/admin/src/View/Dashboard/HtmlView.php');
           $installerScript = file_get_contents('component/script.php');
+          $catalogView = file_get_contents('component/site/src/View/Catalogs/HtmlView.php');
           $pluginSource = file_get_contents('plugin-content/uaflipbook/src/Extension/Uaflipbook.php');
           if (str_contains($adminController, "client_id') . '=1'") || str_contains($dashboardView, "client_id') . ' = 1'")) {
               throw new RuntimeException('Component extension lookups must use client_id 0.');
+          }
+          if (!str_contains($installerScript, "quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1'") || !str_contains($catalogView, "1 AS preview_page") || !str_contains($catalogView, "ALTER TABLE")) {
+              throw new RuntimeException('Catalog preview_page migration and frontend fallback are required.');
           }
           if (!str_contains($installerScript, "quoteName('client_id') . ' = 0'") || !str_contains($installerScript, "quoteName('client_id') . ' = 1'")) {
               throw new RuntimeException('Installer must use client_id 0 for extensions and client_id 1 for administrator menu rows.');
@@ -143,6 +147,36 @@ jobs:
           test -f build/plg_content_uaflipbook/uaflipbook.xml
           test "$(php -r '$x=simplexml_load_file("build/plg_content_uaflipbook/uaflipbook.xml"); echo (string)$x->version;')" = "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Generate update checksums and publish update feed
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.package.outputs.version }}"
+          COMPONENT_SHA="$(sha256sum "UA-FlipBook-Joomla-$VERSION.zip" | awk '{print $1}')"
+          PLUGIN_SHA="$(sha256sum "plg_content_uaflipbook-$VERSION.zip" | awk '{print $1}')"
+          COMPONENT_SHA="$COMPONENT_SHA" PLUGIN_SHA="$PLUGIN_SHA" python3 <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          path = "updates.xml"
+          tree = ET.parse(path)
+          root = tree.getroot()
+          checksums = {"com_uaflipbook": os.environ["COMPONENT_SHA"], "uaflipbook": os.environ["PLUGIN_SHA"]}
+          for update in root.findall("update"):
+              element = update.findtext("element", "").strip()
+              if element in checksums:
+                  node = update.find("sha256")
+                  if node is None:
+                      node = ET.SubElement(update, "sha256")
+                  node.text = checksums[element]
+          ET.indent(tree, space="  ")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: add SHA-256 checksums for UA FlipBook $VERSION"
+            git push origin HEAD:main
+          fi
       - name: Publish or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
