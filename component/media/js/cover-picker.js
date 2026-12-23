@@ -35,5 +35,13 @@
     document.querySelector('[data-cover-prev]')?.addEventListener('click', () => {pageInput.value=String(Math.max(1,Number(pageInput.value||1)-1));preview();});
     document.querySelector('[data-cover-next]')?.addEventListener('click', () => {pageInput.value=String(Math.min(999,Number(pageInput.value||1)+1));preview();});
     pageInput.addEventListener('change', preview);
+    document.querySelector('[data-cover-file-select]')?.addEventListener('change', (event) => {
+        const option = event.target.selectedOptions?.[0];
+        if (option?.dataset.pdfUrl) {
+            urlInput.value = option.dataset.pdfUrl;
+            pdf = null;
+            preview();
+        }
+    });
     preview();
 })();
