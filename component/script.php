@@ -39,13 +39,13 @@ class com_uaflipbookInstallerScript
         if (!isset($columns['preview_page'])) {
             try {
                 $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1')->execute();
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 // Recheck below in case a concurrent request added the column.
             }
             $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
         }
         if (!isset($columns['preview_page'])) {
-            throw new \\RuntimeException('UA FlipBook database migration failed: preview_page column is missing.');
+            throw new \RuntimeException('UA FlipBook database migration failed: preview_page column is missing.');
         }
         return true;
     }
