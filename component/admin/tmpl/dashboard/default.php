@@ -105,7 +105,8 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
                         <td><?php echo htmlspecialchars($item->created, ENT_QUOTES, 'UTF-8'); ?></td>
                         <td>
                             <a class="btn btn-sm btn-outline-primary" href="<?php echo Route::_('index.php?option=com_uaflipbook&edit_id=' . (int) $item->id); ?>"><?php echo Text::_('COM_UAFLIPBOOK_EDIT'); ?></a>
-                            <a class="btn btn-sm btn-outline-secondary" target="_blank" href="<?php echo Route::_('index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id); ?>"><?php echo Text::_('COM_UAFLIPBOOK_PREVIEW'); ?></a>
+                            <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="<?php echo htmlspecialchars(Uri::root() . 'index.php?option=com_uaflipbook&view=catalog&id=' . (int) $item->id, ENT_QUOTES, 'UTF-8'); ?>"><?php echo Text::_('COM_UAFLIPBOOK_PREVIEW'); ?></a>
+                            <div class="small mt-1"><span><?php echo Text::_('COM_UAFLIPBOOK_EMBED_CODE'); ?>:</span> <code>{uaflipbook id=<?php echo (int) $item->id; ?>}</code></div>
                             <form class="d-inline" method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.delete'); ?>">
                                 <input type="hidden" name="id" value="<?php echo (int) $item->id; ?>">
                                 <button class="btn btn-sm btn-outline-danger"><?php echo Text::_('COM_UAFLIPBOOK_DELETE'); ?></button>
