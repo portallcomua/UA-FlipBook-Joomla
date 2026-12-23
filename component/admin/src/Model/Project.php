@@ -35,7 +35,80 @@ final class Project
     {
         $data = self::data();
         $html = (string) ($data['project_banner_html'] ?? $data['banner_html'] ?? $data['html'] ?? '');
-        return strip_tags($html, '<a><div><span><p><strong><b><em><i><img><small>');
+        return self::sanitizeBannerHtml($html);
+    }
+
+
+    private static function sanitizeBannerHtml(string $html): string
+    {
+        if ($html === '' || !class_exists('DOMDocument')) {
+            return '';
+        }
+
+        $previous = libxml_use_internal_errors(true);
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $loaded = $dom->loadHTML('<?xml encoding="UTF-8"><div id="uafb-banner-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        if (!$loaded) {
+            return '';
+        }
+
+        $root = $dom->getElementById('uafb-banner-root');
+        if (!$root) {
+            return '';
+        }
+
+        $allowedTags = ['a', 'div', 'span', 'p', 'strong', 'b', 'em', 'i', 'img', 'small'];
+        $allowedAttributes = ['href', 'src', 'alt', 'title', 'class', 'target', 'rel', 'width', 'height'];
+        $sanitize = static function (\DOMNode $node) use (&$sanitize, $allowedTags, $allowedAttributes): void {
+            for ($child = $node->firstChild; $child !== null; ) {
+                $next = $child->nextSibling;
+                if ($child instanceof \DOMElement) {
+                    $tag = strtolower($child->tagName);
+                    if (!in_array($tag, $allowedTags, true)) {
+                        while ($child->firstChild) {
+                            $node->insertBefore($child->firstChild, $child);
+                        }
+                        $node->removeChild($child);
+                    } else {
+                        $remove = [];
+                        foreach ($child->attributes as $attribute) {
+                            $name = strtolower($attribute->name);
+                            $value = trim($attribute->value);
+                            if (!in_array($name, $allowedAttributes, true)) {
+                                $remove[] = $name;
+                                continue;
+                            }
+                            if ($name === 'href' || $name === 'src') {
+                                $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+                                $valid = $name === 'href' ? ['', 'http', 'https', 'mailto'] : ['http', 'https'];
+                                if (!in_array($scheme, $valid, true) || str_starts_with($value, '//')) {
+                                    $remove[] = $name;
+                                }
+                            }
+                        }
+                        foreach ($remove as $name) {
+                            $child->removeAttribute($name);
+                        }
+                        if ($tag === 'a' && strtolower($child->getAttribute('target')) === '_blank') {
+                            $child->setAttribute('rel', 'noopener noreferrer');
+                        }
+                        $sanitize($child);
+                    }
+                } elseif (!($child instanceof \DOMText)) {
+                    $node->removeChild($child);
+                }
+                $child = $next;
+            }
+        };
+
+        $sanitize($root);
+        $output = '';
+        foreach ($root->childNodes as $child) {
+            $output .= $dom->saveHTML($child);
+        }
+        return $output;
     }
 
     public static function allProjectsUrl(): string
