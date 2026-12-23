@@ -7,7 +7,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.1.5';
+    private const VERSION = '1.2.0';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -30,22 +30,35 @@ class com_uaflipbookInstallerScript
             ' . $db->quoteName('folders') . ' mediumtext NOT NULL,
             ' . $db->quoteName('files') . ' mediumtext NOT NULL,
             ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1,
+            ' . $db->quoteName('pdf_titles') . ' mediumtext NULL,
+            ' . $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3,
+            ' . $db->quoteName('display_mode') . " varchar(20) NOT NULL DEFAULT 'grid',
+            ' . $db->quoteName('cover_file') . ' varchar(500) NULL,
             ' . $db->quoteName('created') . ' datetime NOT NULL,
             ' . $db->quoteName('modified') . ' datetime NOT NULL,
             PRIMARY KEY (' . $db->quoteName('id') . ')
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
         $db->setQuery($sql)->execute();
         $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
-        if (!isset($columns['preview_page'])) {
-            try {
-                $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1')->execute();
-            } catch (\Throwable $e) {
-                // Recheck below in case a concurrent request added the column.
+        $migrations = [
+            'preview_page' => $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1',
+            'pdf_titles' => $db->quoteName('pdf_titles') . ' mediumtext NULL',
+            'columns_count' => $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3',
+            'display_mode' => $db->quoteName('display_mode') . " varchar(20) NOT NULL DEFAULT 'grid'",
+            'cover_file' => $db->quoteName('cover_file') . ' varchar(500) NULL',
+        ];
+        foreach ($migrations as $column => $definition) {
+            if (!isset($columns[strtolower($column)])) {
+                try {
+                    $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $definition)->execute();
+                } catch (\\Throwable $e) {
+                    // Recheck in case a concurrent request added the column.
+                }
+                $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
             }
-            $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
-        }
-        if (!isset($columns['preview_page'])) {
-            throw new \RuntimeException('UA FlipBook database migration failed: preview_page column is missing.');
+            if (!isset($columns[strtolower($column)])) {
+                throw new \\RuntimeException('UA FlipBook database migration failed: ' . $column . ' column is missing.');
+            }
         }
         return true;
     }
