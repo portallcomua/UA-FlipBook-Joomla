@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: ua-flipbook-release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,6 +24,8 @@ jobs:
           set -euo pipefail
           find component -name '*.php' -print0 | xargs -0 -r -n1 php -l
           php -r '$x=simplexml_load_file("component/uaflipbook.xml"); if (!$x) exit(1);'
+          VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\1#p' component/uaflipbook.xml | head -1)"
+          grep -q "<version>$VERSION</version>" updates.xml
       - name: Bundle local PDF.js
         run: |
           set -euo pipefail
@@ -39,15 +44,14 @@ jobs:
           cp -R component/. build/com_uaflipbook/
           (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
           unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
-      - name: Publish release
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Publish or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v\${{ env.VERSION }}
+          name: UA FlipBook Joomla \${{ env.VERSION }}
+          files: UA-FlipBook-Joomla-\${{ env.VERSION }}.zip
+          make_latest: true
+          fail_on_unmatched_files: true
         env:
-          GH_TOKEN: \${{ github.token }}
-        run: |
-          set -euo pipefail
-          VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\1#p' component/uaflipbook.xml | head -1)"
-          FILE="UA-FlipBook-Joomla-$VERSION.zip"
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "v$VERSION" "$FILE" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "v$VERSION" "$FILE" --repo "$GITHUB_REPOSITORY" --title "UA FlipBook Joomla $VERSION" --generate-notes
-          fi
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
