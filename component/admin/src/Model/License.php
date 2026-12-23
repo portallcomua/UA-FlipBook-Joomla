@@ -46,12 +46,12 @@ final class License
     {
         $locale = str_starts_with(strtolower(Factory::getLanguage()->getTag()), 'uk') ? 'uk_UA' : 'en_US';
         $cacheName = 'service-' . strtolower($locale);
-        $cached = $force ? [] : self::readCache($cacheName, 300);
+        $cached = $force ? [] : self::readCache($cacheName, 1800);
         if ($cached) return $cached;
 
         try {
             $url = self::API . '/service?' . http_build_query(['service' => self::SERVICE, 'locale' => $locale]);
-            $response = HttpFactory::getHttp()->get($url, ['Accept' => 'application/json'], 10);
+            $response = HttpFactory::getHttp()->get($url, ['Accept' => 'application/json'], 4);
             $data = json_decode((string) $response->body, true);
             if ($response->code >= 200 && $response->code < 300 && is_array($data)) {
                 return self::writeCache($cacheName, $data);
@@ -69,7 +69,7 @@ final class License
         $domain = preg_replace('/^www\./', '', $domain);
         $cacheId = substr(hash('sha256', $credentials['email'] . '|' . $credentials['key'] . '|' . $domain), 0, 16);
         $cacheName = 'license-' . $cacheId;
-        $cached = $force ? [] : self::readCache($cacheName, 300);
+        $cached = $force ? [] : self::readCache($cacheName, 1800);
         if ($cached) return $cached;
 
         try {
@@ -85,7 +85,7 @@ final class License
                 self::API . '/license/status',
                 $query,
                 ['Accept' => 'application/json'],
-                12
+                5
             );
             $data = json_decode((string) $response->body, true);
 

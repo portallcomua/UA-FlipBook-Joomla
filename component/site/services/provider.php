@@ -12,11 +12,6 @@ use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 
-$displayController = dirname(__DIR__) . '/src/Controller/DisplayController.php';
-if (is_file($displayController)) {
-    require_once $displayController;
-}
-
 spl_autoload_register(static function (string $class): void {
     $prefix = 'UAServer\\Component\\UAFlipBook\\Site\\';
     if (!str_starts_with($class, $prefix)) {

@@ -11,14 +11,14 @@ final class Project
     public static function data(bool $force = false): array
     {
         $file = JPATH_CACHE . '/uaflipbook-project-config.json';
-        if (!$force && is_file($file) && filemtime($file) > time() - 300) {
+        if (!$force && is_file($file) && filemtime($file) > time() - 1800) {
             $cached = json_decode((string) @file_get_contents($file), true);
             if (is_array($cached)) return $cached;
         }
         $result = [];
         foreach (['project-config', 'ad'] as $endpoint) {
             try {
-                $response = HttpFactory::getHttp()->get(self::BASE . $endpoint . '/' . self::SLUG, ['Accept' => 'application/json'], 8);
+                $response = HttpFactory::getHttp()->get(self::BASE . $endpoint . '/' . self::SLUG, ['Accept' => 'application/json'], 3);
                 $json = json_decode((string) $response->body, true);
                 if ($response->code >= 200 && $response->code < 300 && is_array($json)) {
                     $result = array_merge($result, $json);
@@ -27,7 +27,14 @@ final class Project
                 // Continue with the last known project configuration.
             }
         }
-        if ($result) @file_put_contents($file, json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        if ($result) {
+            @file_put_contents($file, json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            return $result;
+        }
+        if (is_file($file)) {
+            $stale = json_decode((string) @file_get_contents($file), true);
+            if (is_array($stale)) return $stale;
+        }
         return $result;
     }
 

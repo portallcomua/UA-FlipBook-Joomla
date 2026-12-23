@@ -7,7 +7,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.1.1';
+    private const VERSION = '1.1.2';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -61,6 +61,17 @@ class com_uaflipbookInstallerScript
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
             ->where($db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_uaflipbook'));
         $db->setQuery($update)->execute();
+        return true;
+    }
+
+    public function postflight(string $type, InstallerAdapter $adapter): bool
+    {
+        if (in_array($type, ['install', 'update', 'discover_install'], true)) {
+            $cacheFile = JPATH_ADMINISTRATOR . '/cache/autoload_psr4.php';
+            if (is_file($cacheFile)) {
+                @unlink($cacheFile);
+            }
+        }
         return true;
     }
 }
