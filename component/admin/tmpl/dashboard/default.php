@@ -119,5 +119,5 @@ $files = $edit ? (json_decode((string) $edit->files, true) ?: []) : [];
             </table>
         </div>
     </div>
-    <div class="mt-3 p-2 border-top small text-muted">UA FlipBook · UAServer · <a href="https://uaserver.pp.ua/" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_MORE_TOOLS'); ?></a></div>
+    <div class="mt-3 p-2 border-top small text-muted">UA FlipBook · UAServer · <a href="<?php echo htmlspecialchars($this->allProjectsUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener"><?php echo Text::_('COM_UAFLIPBOOK_MORE_TOOLS'); ?></a><?php if ($this->bannerHtml): ?><div class="mt-2"><?php echo $this->bannerHtml; ?></div><?php endif; ?></div>
 </div>
