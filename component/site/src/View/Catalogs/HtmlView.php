@@ -30,7 +30,7 @@ class HtmlView extends BaseHtmlView
                     . ' ADD ' . $db->quoteName('preview_page')
                     . ' int unsigned NOT NULL DEFAULT 1'
                 )->execute();
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 // A concurrent request or restricted database user may prevent the repair.
             }
             $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
