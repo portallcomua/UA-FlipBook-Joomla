@@ -132,7 +132,17 @@ final class License
 
     public static function checkoutUrl(): string
     {
-        return self::safeUrl((string) (self::serviceData()['checkout_url'] ?? ''));
+        $service = self::serviceData();
+        $url = self::safeUrl((string) ($service['checkout_url'] ?? $service['url'] ?? ''));
+        if ($url === '') return '';
+        $credentials = self::credentials();
+        $uri = Uri::getInstance($url);
+        if ($credentials['email'] !== '') {
+            $uri->setVar('user_email', $credentials['email']);
+            $uri->setVar('readonly_user', 'true');
+        }
+        $uri->setVar('cancel_url', Uri::base() . 'index.php?option=com_uaflipbook');
+        return self::safeUrl($uri->toString());
     }
 
     public static function privatUrl(): string
