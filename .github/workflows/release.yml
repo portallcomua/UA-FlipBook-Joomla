@@ -96,7 +96,9 @@ jobs:
               ['component/site/language/uk-UA/com_uaflipbook.ini', 'COM_UAFLIPBOOK_MORE_TOOLS'],
               ['component/site/language/en-GB/com_uaflipbook.ini', 'COM_UAFLIPBOOK_MORE_TOOLS'],
           ];
-          foreach ($requiredLanguageKeys as [$file, ...$keys]) {
+          foreach ($requiredLanguageKeys as $entry) {
+              $file = array_shift($entry);
+              $keys = $entry;
               $language = file_get_contents($file);
               foreach ($keys as $key) {
                   if (!preg_match('/^' . preg_quote($key, '/') . '=/m', $language)) {
