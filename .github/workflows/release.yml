@@ -19,10 +19,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: PHP and XML validation
+      - name: Validate PHP, JavaScript and XML
         run: |
           set -euo pipefail
           find component -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          node --check component/media/js/flipbook.js
+          find component -name '*.xml' -print0 | while IFS= read -r -d '' f; do php -r '$x=simplexml_load_file($argv[1]); if (!$x) exit(1);' "$f"; done
           php -r '$x=simplexml_load_file("component/uaflipbook.xml"); if (!$x) exit(1);'
           VERSION="$(sed -n -E 's#.*<version>([^<]+)</version>.*#\1#p' component/uaflipbook.xml | head -1)"
           grep -q "<version>$VERSION</version>" updates.xml
@@ -48,10 +50,10 @@ jobs:
       - name: Publish or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ env.VERSION }}
-          name: UA FlipBook Joomla ${{ env.VERSION }}
-          files: UA-FlipBook-Joomla-${{ env.VERSION }}.zip
+          tag_name: v\${{ env.VERSION }}
+          name: UA FlipBook Joomla \${{ env.VERSION }}
+          files: UA-FlipBook-Joomla-\${{ env.VERSION }}.zip
           make_latest: true
           fail_on_unmatched_files: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
