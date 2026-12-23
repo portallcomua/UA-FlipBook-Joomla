@@ -233,8 +233,17 @@ class DisplayController extends BaseController
         $columnsCount = max(2, min(6, $input->post->getInt('columns_count', 3)));
         $displayMode = $input->post->getCmd('display_mode', 'grid');
         if (!in_array($displayMode, ['grid', 'list', 'magazine'], true)) $displayMode = 'grid';
-        $coverFile = trim(str_replace('\\', '/', $input->post->getString('cover_file')));
-        if (!in_array($coverFile, $files, true)) $coverFile = $files[0] ?? '';
+        $coverCandidates = $this->paths($input->post->getString('cover_file'), true);
+        $coverFile = $coverCandidates[0] ?? '';
+        if ($coverFile !== '') {
+            $rootPath = realpath(JPATH_ROOT);
+            $coverReal = realpath(JPATH_ROOT . '/' . $coverFile);
+            if (!$coverReal || !$rootPath || !str_starts_with($coverReal, $rootPath . DIRECTORY_SEPARATOR) || !is_file($coverReal) || !is_readable($coverReal)) {
+                $coverFile = '';
+            }
+        }
+        if ($coverFile !== '' && !in_array($coverFile, $files, true)) $files[] = $coverFile;
+        $files = array_values(array_unique($files));
         $titleMap = json_decode((string) $input->post->get('pdf_titles_json', '', 'RAW'), true);
         if (!is_array($titleMap)) $titleMap = [];
         $cleanTitles = [];
