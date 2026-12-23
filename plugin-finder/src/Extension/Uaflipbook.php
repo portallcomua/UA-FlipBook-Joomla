@@ -92,7 +92,7 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
 
         $db = $this->getDatabase();
         $query = $db->getQuery(true)
-            ->select([$db->quoteName('files'), $db->quoteName('pdf_titles'), $db->quoteName('description')])
+            ->select([$db->quoteName('files'), $db->quoteName('folders'), $db->quoteName('pdf_titles'), $db->quoteName('description')])
             ->from($db->quoteName($this->table))
             ->where($db->quoteName('id') . ' = ' . (int) $item->id);
         $db->setQuery($query);
@@ -100,11 +100,31 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
         if (!$record) return;
 
         $files = json_decode((string) $record->files, true) ?: [];
+        $folders = json_decode((string) ($record->folders ?? ''), true) ?: [];
         $titles = json_decode((string) ($record->pdf_titles ?? ''), true) ?: [];
+        $root = realpath(JPATH_ROOT);
+        foreach ($folders as $folder) {
+            $folder = trim(str_replace('\\', '/', (string) $folder), '/');
+            if ($folder === '' || str_contains($folder, '..')) continue;
+            $base = realpath(JPATH_ROOT . '/' . $folder);
+            if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) continue;
+            try {
+                $iterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($base, \\FilesystemIterator::SKIP_DOTS));
+                foreach ($iterator as $entry) {
+                    $real = $entry->getRealPath();
+                    if ($entry->isFile() && !$entry->isLink() && $real && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && strtolower($entry->getExtension()) === 'pdf') {
+                        $files[] = str_replace($root . DIRECTORY_SEPARATOR, '', $real);
+                    }
+                    if (count($files) >= 500) break 2;
+                }
+            } catch (\\Throwable $e) {
+                // Skip inaccessible folders.
+            }
+        }
+        $files = array_values(array_unique($files));
         $config = new Config();
         $config->setDecodeMemoryLimit(64 * 1024 * 1024);
         $parser = new Parser([], $config);
-        $root = realpath(JPATH_ROOT);
         $text = [];
         $total = 0;
 
