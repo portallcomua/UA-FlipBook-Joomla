@@ -53,7 +53,7 @@ jobs:
           $finderPlugin = file_get_contents('plugin-finder/src/Extension/Uaflipbook.php');
           $license = file_get_contents('component/admin/src/Model/License.php');
           $controller = file_get_contents('component/admin/src/Controller/DisplayController.php');
-          $adminView = file_get_contents('component/admin/src/View/Dashboard/HtmlView.php');
+          $adminView = file_get_contents('component/admin/tmpl/dashboard/default.php');
           $contentPlugin = file_get_contents('plugin-content/uaflipbook/src/Extension/Uaflipbook.php');
           if (str_contains($publicList, 'ALTER TABLE') || str_contains($finderPlugin, 'ALTER TABLE')) {
               throw new RuntimeException('Public requests and finder indexing must not run DDL.');
