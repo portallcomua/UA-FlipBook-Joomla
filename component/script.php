@@ -137,7 +137,7 @@ class com_uaflipbookInstallerScript
         if ($componentId) {
             $q = $db->getQuery(true)->update($db->quoteName('#__menu'))
                 ->set($db->quoteName('title') . ' = ' . $db->quote('UA FlipBook v' . self::VERSION))
-                ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v1-2-6'))
+                ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v1-2-7'))
                 ->where($db->quoteName('component_id') . ' = ' . $componentId)->where($db->quoteName('client_id') . ' = 1')
                 ->where($db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_uaflipbook'));
             $db->setQuery($q)->execute();
