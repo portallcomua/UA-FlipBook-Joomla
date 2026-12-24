@@ -91,8 +91,33 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
         }
 
         $db = $this->getDatabase();
+
+        // Self-heal older installations where the component update did not run its schema migration.
+        $tableName = $db->getPrefix() . 'uaflipbook_catalogs';
+        $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
+        if (!isset($columns['pdf_titles'])) {
+            try {
+                $db->setQuery(
+                    'ALTER TABLE ' . $db->quoteName($tableName)
+                    . ' ADD ' . $db->quoteName('pdf_titles') . ' mediumtext NULL'
+                )->execute();
+            } catch (\Throwable $e) {
+                // Re-read below: another request may have added the column concurrently.
+            }
+            $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
+        }
+        $hasPdfTitles = isset($columns['pdf_titles']);
+
+        $select = [
+            $db->quoteName('files'),
+            $db->quoteName('folders'),
+            $db->quoteName('description'),
+        ];
+        if ($hasPdfTitles) {
+            $select[] = $db->quoteName('pdf_titles');
+        }
         $query = $db->getQuery(true)
-            ->select([$db->quoteName('files'), $db->quoteName('folders'), $db->quoteName('pdf_titles'), $db->quoteName('description')])
+            ->select($select)
             ->from($db->quoteName($this->table))
             ->where($db->quoteName('id') . ' = ' . (int) $item->id);
         $db->setQuery($query);
