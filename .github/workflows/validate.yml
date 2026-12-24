@@ -85,7 +85,7 @@ jobs:
               || !str_contains($controller, "COM_UAFLIPBOOK_CATALOG_SAVED")) {
               throw new RuntimeException('CSV import must enforce plan limits and trigger catalog updates.');
           }
-          if (!str_contains($controller, "'published' => $published")
+          if (!str_contains($controller, "'published' => " . '$published')
               || !str_contains($adminView, "published ?? 1")
               || !str_contains($contentPlugin, "'published'")) {
               throw new RuntimeException('Catalog publication must be editable and respected by both frontend plugins.');
