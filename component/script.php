@@ -9,7 +9,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.2.6';
+    private const VERSION = '1.2.7';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -49,6 +49,7 @@ class com_uaflipbookInstallerScript
             'columns_count' => $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3',
             'display_mode' => $db->quoteName('display_mode') . " varchar(20) NOT NULL DEFAULT 'grid'",
             'cover_file' => $db->quoteName('cover_file') . ' varchar(500) NULL',
+            'published' => $db->quoteName('published') . ' tinyint(1) NOT NULL DEFAULT 1',
         ];
         foreach ($migrations as $column => $definition) {
             $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
