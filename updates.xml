@@ -1,59 +1,21 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <updates>
   <update>
     <name>UA FlipBook Joomla</name>
-    <description>UA FlipBook PDF Catalogs component</description>
+    <description>UA FlipBook component with automatically installed and updated Content and Smart Search plugins</description>
     <element>com_uaflipbook</element>
     <type>component</type>
     <client>administrator</client>
-    <version>1.2.5</version>
+    <version>1.2.6</version>
     <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.5/UA-FlipBook-Joomla-1.2.5.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.6/UA-FlipBook-Joomla-1.2.6.zip</downloadurl>
     </downloads>
     <tags>
       <tag>stable</tag>
     </tags>
-    <targetplatform name="joomla" version="^(4\.4|5|6)\." />
+    <targetplatform name="joomla" version="^(4\\.4|5|6)\\." />
     <php_minimum>8.1</php_minimum>
-    <sha256>4d3506ca6a1b41aa10aa943ae6ed8ed471914c526570944f208d909cdaa17240</sha256>
-  </update>
-  <update>
-    <name>UA FlipBook Content Plugin</name>
-    <description>Content plugin for embedding UA FlipBook catalogs in Joomla articles</description>
-    <element>uaflipbook</element>
-    <type>plugin</type>
-    <client>site</client>
-    <folder>content</folder>
-    <version>1.2.5</version>
-    <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
-    <downloads>
-      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.5/plg_content_uaflipbook-1.2.5.zip</downloadurl>
-    </downloads>
-    <tags>
-      <tag>stable</tag>
-    </tags>
-    <targetplatform name="joomla" version="^(4\.4|5|6)\." />
-    <php_minimum>8.1</php_minimum>
-    <sha256>d142fd190f2e2c1b425bd617d38d8f3366dc7b98a03d66cabbe5d6195ed9d8fa</sha256>
-  </update>
-  <update>
-    <name>UA FlipBook Smart Search</name>
-    <description>Indexes text inside UA FlipBook PDF files for Joomla Smart Search</description>
-    <element>uaflipbooksearch</element>
-    <type>plugin</type>
-    <client>site</client>
-    <folder>finder</folder>
-    <version>1.2.5</version>
-    <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
-    <downloads>
-      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.5/plg_finder_uaflipbooksearch-1.2.5.zip</downloadurl>
-    </downloads>
-    <tags>
-      <tag>stable</tag>
-    </tags>
-    <targetplatform name="joomla" version="^(4\.4|5|6)\." />
-    <php_minimum>8.1</php_minimum>
-    <sha256>378c65ae0c23291cf5eeeffcaf5c350b16949e97262555764896ae384846981f</sha256>
+    <sha256>PLACEHOLDER</sha256>
   </update>
 </updates>
