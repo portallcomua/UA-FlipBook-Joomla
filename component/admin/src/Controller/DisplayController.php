@@ -482,10 +482,6 @@ class DisplayController extends BaseController
             }
             $files = array_values(array_unique($files));
             $folders = json_decode((string) ($existing->folders ?? '[]'), true) ?: [];
-            if (!$isPro && $this->countPdfs($files, $folders) > 10) {
-                $skipped += count($group['rows']);
-                continue;
-            }
             $coverCandidates = $this->paths((string) ($meta['cover_file'] ?? ''), true);
             $coverFile = $coverCandidates[0] ?? (string) ($existing->cover_file ?? '');
             if ($coverFile !== '') {
@@ -500,6 +496,10 @@ class DisplayController extends BaseController
             if ($coverFile !== '' && !in_array($coverFile, $files, true)) {
                 $files[] = $coverFile;
                 $files = array_values(array_unique($files));
+            }
+            if (!$isPro && $this->countPdfs($files, $folders) > 10) {
+                $skipped += count($group['rows']);
+                continue;
             }
             $published = $group['action'] === 'none' ? (int) ($existing->published ?? 1) : ((int) ($meta['catalog_published'] ?? '1') === 0 ? 0 : 1);
             $title = $group['action'] === 'none' ? (string) ($existing->title ?? '') : ($group['title'] ?: (string) ($existing->title ?? ''));
@@ -528,7 +528,7 @@ class DisplayController extends BaseController
                 $catalogCount++;
                 $created++;
             }
-            \\Joomla\\CMS\\Plugin\\PluginHelper::importPlugin('content', 'finder');
+            \Joomla\\CMS\\Plugin\\PluginHelper::importPlugin('content', 'finder');
             $app->triggerEvent('onContentAfterSave', ['com_uaflipbook.catalog', $record, !$existing]);
         }
         $app->enqueueMessage(Text::sprintf('COM_UAFLIPBOOK_CSV_IMPORT_RESULT', $created, $updated, $assigned, $skipped));
