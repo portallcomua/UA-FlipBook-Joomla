@@ -39,7 +39,7 @@ class HtmlView extends BaseHtmlView
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('element') . ' = ' . $db->quote('com_uaflipbook'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . ' = 0');
+            ;
         $db->setQuery($versionQuery);
         $manifestCache = json_decode((string) $db->loadResult(), true) ?: [];
         $this->version = (string) ($manifestCache['version'] ?? $this->version);
@@ -93,7 +93,7 @@ class HtmlView extends BaseHtmlView
         // Find PDF files throughout the site, excluding private/system directories.
         $root = realpath(JPATH_ROOT);
         if ($root) {
-            $excluded = ['administrator', 'cache', 'tmp', 'logs', '.git', 'vendor'];
+            $excluded = ['administrator', 'cache', 'tmp', 'logs', '.git', 'vendor', 'libraries', 'components', 'modules', 'plugins', 'templates', 'media', 'language', 'cli', 'layouts'];
             try {
                 $directory = new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS);
                 $filter = new \RecursiveCallbackFilterIterator($directory, static function ($current) use ($root, $excluded): bool {
