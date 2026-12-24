@@ -5,7 +5,9 @@ defined('_JEXEC') or die;
 
 use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface;
 use Joomla\CMS\Extension\ComponentInterface;
-use Joomla\CMS\Extension\MVCComponent;
+use Joomla\CMS\Component\Router\RouterFactoryInterface;
+use Joomla\CMS\Extension\Service\Provider\RouterFactory;
+use UAServer\Component\UAFlipBook\Site\Extension\UAFlipBookComponent;
 use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory;
 use Joomla\CMS\Extension\Service\Provider\MVCFactory;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
@@ -29,10 +31,12 @@ return new class implements ServiceProviderInterface {
     {
         $container->registerServiceProvider(new MVCFactory('\\UAServer\\Component\\UAFlipBook'));
         $container->registerServiceProvider(new ComponentDispatcherFactory('\\UAServer\\Component\\UAFlipBook'));
+        $container->registerServiceProvider(new RouterFactory('\\UAServer\\Component\\UAFlipBook'));
 
         $container->set(ComponentInterface::class, static function (Container $container): ComponentInterface {
-            $component = new MVCComponent($container->get(ComponentDispatcherFactoryInterface::class));
+            $component = new UAFlipBookComponent($container->get(ComponentDispatcherFactoryInterface::class));
             $component->setMVCFactory($container->get(MVCFactoryInterface::class));
+            $component->setRouterFactory($container->get(RouterFactoryInterface::class));
             return $component;
         });
     }
