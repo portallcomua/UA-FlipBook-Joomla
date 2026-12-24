@@ -16,6 +16,6 @@
     </tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
-    <sha256>717355a18e3307725105b573093d560d0db27457f1c89efc1f25fa4c97f601ff</sha256>
+    <sha256>d2015e3dc11ff3e79bbe1ac587530bf04ca62f2734be39f5b43cd3ac53c87182</sha256>
   </update>
 </updates>
