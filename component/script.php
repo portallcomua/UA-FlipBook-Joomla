@@ -9,7 +9,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.2.9';
+    private const VERSION = '1.3.0';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -137,7 +137,7 @@ class com_uaflipbookInstallerScript
         if ($componentId) {
             $q = $db->getQuery(true)->update($db->quoteName('#__menu'))
                 ->set($db->quoteName('title') . ' = ' . $db->quote('UA FlipBook v' . self::VERSION))
-                ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v1-2-9'))
+                ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v1-3-0'))
                 ->where($db->quoteName('component_id') . ' = ' . $componentId)->where($db->quoteName('client_id') . ' = 1')
                 ->where($db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_uaflipbook'));
             $db->setQuery($q)->execute();
