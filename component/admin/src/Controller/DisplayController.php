@@ -124,8 +124,20 @@ class DisplayController extends BaseController
                 @unlink($temporary);
                 if ($redirect === 3) throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_IMPORT_TOO_MANY_REDIRECTS'));
                 $next = trim($headers['location']);
-                if (str_starts_with($next, '/')) $next = 'https://' . $host . $next;
-                elseif (str_starts_with($next, '//')) $next = 'https:' . $next;
+                if (str_starts_with($next, '//')) {
+                    $next = 'https:' . $next;
+                } elseif (str_starts_with($next, '/')) {
+                    $next = 'https://' . $host . $next;
+                } elseif (!preg_match('#^https://#i', $next)) {
+                    $currentParts = parse_url($currentUrl);
+                    $currentPath = (string) ($currentParts['path'] ?? '/');
+                    if (str_starts_with($next, '?')) {
+                        $next = 'https://' . $host . $currentPath . $next;
+                    } else {
+                        $directory = substr($currentPath, 0, strrpos($currentPath, '/') + 1);
+                        $next = 'https://' . $host . $directory . $next;
+                    }
+                }
                 $currentUrl = $next;
                 continue;
             }
@@ -370,6 +382,7 @@ class DisplayController extends BaseController
                 }
             } catch (\Throwable $e) {}
         }
+        $allFiles = array_values(array_unique(array_merge($allFiles, array_keys($assigned))));
         sort($allFiles, SORT_NATURAL | SORT_FLAG_CASE);
         foreach ($allFiles as $path) {
             $url = $base . '/' . implode('/', array_map('rawurlencode', explode('/', $path)));
@@ -564,8 +577,7 @@ class DisplayController extends BaseController
             ->select($db->quoteName('params'))
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('element') . '=' . $db->quote('com_uaflipbook'))
-            ->where($db->quoteName('type') . '=' . $db->quote('component'))
-            ;
+            ->where($db->quoteName('type') . '=' . $db->quote('component'));
         $db->setQuery($query);
         $params = json_decode((string) $db->loadResult(), true) ?: [];
         $params['license_email'] = $email;
