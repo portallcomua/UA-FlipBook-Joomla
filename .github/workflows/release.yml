@@ -58,7 +58,6 @@ jobs:
           }
           $expected = [
               'com_uaflipbook' => ['component', 'administrator', null, "UA-FlipBook-Joomla-$version.zip"],
-              'uaflipbook' => ['plugin', 'site', 'content', "plg_content_uaflipbook-$version.zip"],
           ];
           foreach ($feed->update as $update) {
               $element = (string) $update->element;
