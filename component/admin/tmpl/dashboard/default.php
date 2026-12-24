@@ -139,7 +139,11 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                     <div class="col-md-4">
                         <div class="border rounded p-2 text-center" style="min-height:180px;background:#f5f5f5">
                             <canvas data-cover-canvas style="max-width:100%;max-height:260px"></canvas>
-                            <div class="small text-muted" data-cover-status><?php echo $this->previewPdfUrl ? Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_HINT') : Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_NO_PDF'); ?></div>
+                            <div class="small text-muted" data-cover-status
+                                 data-loading-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_LOADING'), ENT_QUOTES, 'UTF-8'); ?>"
+                                 data-select-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_SELECT_PDF'), ENT_QUOTES, 'UTF-8'); ?>"
+                                 data-page-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_PAGE_STATUS'), ENT_QUOTES, 'UTF-8'); ?>"
+                                 data-error-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_RENDER_FAILED'), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $this->previewPdfUrl ? Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_HINT') : Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_NO_PDF'); ?></div>
                         </div>
                     </div>
                 </div>
