@@ -207,6 +207,7 @@ class DisplayController extends BaseController
         $id = $input->post->getInt('id');
         $title = trim($input->post->getString('title'));
         $previewPage = max(1, min(999, $input->post->getInt('preview_page', 1)));
+        $published = $input->post->getInt('published', 1) === 0 ? 0 : 1;
         if ($title === '') {
             $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_TITLE_REQUIRED'), 'error');
             $this->setRedirect('index.php?option=com_uaflipbook');
@@ -280,6 +281,7 @@ class DisplayController extends BaseController
             'columns_count' => $columnsCount,
             'display_mode' => $displayMode,
             'cover_file' => $coverFile,
+            'published' => $published,
             'modified' => $now,
         ];
         if ($id) {
@@ -297,8 +299,18 @@ class DisplayController extends BaseController
     }
 
 
+    private function writeCsvRow($stream, array $row): void
+    {
+        $safe = array_map(static function ($value): string {
+            $value = (string) $value;
+            return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $value) ? "'" . $value : $value;
+        }, $row);
+        fputcsv($stream, $safe);
+    }
+
     public function exportCsv(): void
     {
+        $this->checkToken();
         $this->auth();
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->order('id ASC'));
@@ -307,7 +319,7 @@ class DisplayController extends BaseController
         $out = fopen('php://temp', 'w+b');
         if (!$out) throw new \RuntimeException('Cannot create CSV export stream.');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['file_id','catalog_id','catalog_action','catalog_title','catalog_description','catalog_published','file_path','file_url','pdf_title','file_published','preview_page','columns_count','display_mode','cover_file']);
+        $this->writeCsvRow($out, ['file_id','catalog_id','catalog_action','catalog_title','catalog_description','catalog_published','file_path','file_url','pdf_title','file_published','preview_page','columns_count','display_mode','cover_file']);
         $base = rtrim(\Joomla\CMS\Uri\Uri::root(false), '/') . '/';
         $base = preg_replace('#/administrator/?$#i', '/', $base);
         $base = rtrim($base, '/');
@@ -338,7 +350,7 @@ class DisplayController extends BaseController
         }
         $allFiles = []; $root = realpath(JPATH_ROOT);
         if ($root) {
-            $excluded = ['administrator','cache','tmp','logs','.git','vendor'];
+            $excluded = ['administrator','cache','tmp','logs','.git','vendor','libraries','components','modules','plugins','templates','media','language','cli','layouts'];
             try {
                 $directory = new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS);
                 $filter = new \RecursiveCallbackFilterIterator($directory, static function ($current) use ($root, $excluded): bool {
@@ -364,14 +376,14 @@ class DisplayController extends BaseController
             if (!empty($assigned[$path])) {
                 foreach ($assigned[$path] as $assignment) {
                     $catalog = $assignment['catalog'];
-                    fputcsv($out, [substr(hash('sha256', $path), 0, 20), (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), $path, $url, $assignment['title'], 1, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
+                    $this->writeCsvRow($out, [substr(hash('sha256', $path), 0, 20), (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), $path, $url, $assignment['title'], 1, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
                 }
             } else {
-                fputcsv($out, [substr(hash('sha256', $path), 0, 20), '', 'create', '', '', 0, $path, $url, pathinfo($path, PATHINFO_FILENAME), 0, 1, 3, 'grid', '']);
+                $this->writeCsvRow($out, [substr(hash('sha256', $path), 0, 20), '', 'create', '', '', 0, $path, $url, pathinfo($path, PATHINFO_FILENAME), 0, 1, 3, 'grid', '']);
             }
         }
         foreach ($emptyCatalogs as $catalog) {
-            fputcsv($out, ['', (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), '', '', '', 0, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
+            $this->writeCsvRow($out, ['', (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), '', '', '', 0, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
         }
         rewind($out);
         $csv = stream_get_contents($out);
@@ -389,7 +401,7 @@ class DisplayController extends BaseController
             header('Content-Length: ' . strlen($csv));
         }
         echo $csv;
-        exit;
+        $app->close();
     }
 
     public function importCsv(): void
@@ -441,6 +453,9 @@ class DisplayController extends BaseController
             if ($title !== '') $groups[$key]['title'] = $title;
         }
         $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $isPro = \UAServer\Component\UAFlipBook\Administrator\Model\License::isPro();
+        $db->setQuery($db->getQuery(true)->select('COUNT(*)')->from('#__uaflipbook_catalogs'));
+        $catalogCount = (int) $db->loadResult();
         $created = 0; $updated = 0; $assigned = 0;
         foreach ($groups as $group) {
             $existing = null;
@@ -448,6 +463,9 @@ class DisplayController extends BaseController
                 $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->where('id=' . (int) $group['id']));
                 $existing = $db->loadObject();
                 if (!$existing) { $skipped += count($group['rows']); continue; }
+            } elseif (!$isPro && $catalogCount >= 2) {
+                $skipped += count($group['rows']);
+                continue;
             }
             $meta = $group['meta']; $files = []; $titles = [];
             foreach ($group['rows'] as $row) {
@@ -463,6 +481,26 @@ class DisplayController extends BaseController
                 $assigned++;
             }
             $files = array_values(array_unique($files));
+            $folders = json_decode((string) ($existing->folders ?? '[]'), true) ?: [];
+            if (!$isPro && $this->countPdfs($files, $folders) > 10) {
+                $skipped += count($group['rows']);
+                continue;
+            }
+            $coverCandidates = $this->paths((string) ($meta['cover_file'] ?? ''), true);
+            $coverFile = $coverCandidates[0] ?? (string) ($existing->cover_file ?? '');
+            if ($coverFile !== '') {
+                $rootPath = realpath(JPATH_ROOT);
+                $coverReal = realpath(JPATH_ROOT . '/' . $coverFile);
+                if (!$coverReal || !$rootPath || !str_starts_with($coverReal, $rootPath . DIRECTORY_SEPARATOR)
+                    || !is_file($coverReal) || !is_readable($coverReal)
+                    || strtolower(pathinfo($coverReal, PATHINFO_EXTENSION)) !== 'pdf') {
+                    $coverFile = '';
+                }
+            }
+            if ($coverFile !== '' && !in_array($coverFile, $files, true)) {
+                $files[] = $coverFile;
+                $files = array_values(array_unique($files));
+            }
             $published = $group['action'] === 'none' ? (int) ($existing->published ?? 1) : ((int) ($meta['catalog_published'] ?? '1') === 0 ? 0 : 1);
             $title = $group['action'] === 'none' ? (string) ($existing->title ?? '') : ($group['title'] ?: (string) ($existing->title ?? ''));
             if ($title === '') { $skipped += count($group['rows']); continue; }
@@ -470,18 +508,28 @@ class DisplayController extends BaseController
             $record = (object) [
                 'title' => mb_substr($title, 0, 190),
                 'description' => $group['action'] === 'none' ? (string) ($existing->description ?? '') : (trim((string) ($meta['catalog_description'] ?? '')) !== '' ? strip_tags((string) $meta['catalog_description']) : (string) ($existing->description ?? '')),
-                'folders' => (string) ($existing->folders ?? '[]'),
+                'folders' => json_encode($folders, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'files' => json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'preview_page' => $group['action'] === 'none' ? (int) ($existing->preview_page ?? 1) : max(1, min(999, (int) ($meta['preview_page'] ?? $existing->preview_page ?? 1))),
                 'pdf_titles' => json_encode($titles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'columns_count' => $group['action'] === 'none' ? (int) ($existing->columns_count ?? 3) : max(2, min(6, (int) ($meta['columns_count'] ?? $existing->columns_count ?? 3))),
                 'display_mode' => $group['action'] === 'none' ? (string) ($existing->display_mode ?? 'grid') : (in_array(($meta['display_mode'] ?? ''), ['grid','list','magazine'], true) ? $meta['display_mode'] : (string) ($existing->display_mode ?? 'grid')),
-                'cover_file' => $group['action'] === 'none' ? (string) ($existing->cover_file ?? '') : (string) ($meta['cover_file'] ?? $existing->cover_file ?? ''),
+                'cover_file' => $coverFile,
                 'published' => $published,
                 'modified' => $now,
             ];
-            if ($existing) { $record->id = (int) $existing->id; $db->updateObject('#__uaflipbook_catalogs', $record, 'id'); $updated++; }
-            else { $record->created = $now; $db->insertObject('#__uaflipbook_catalogs', $record, 'id'); $created++; }
+            if ($existing) {
+                $record->id = (int) $existing->id;
+                $db->updateObject('#__uaflipbook_catalogs', $record, 'id');
+                $updated++;
+            } else {
+                $record->created = $now;
+                $db->insertObject('#__uaflipbook_catalogs', $record, 'id');
+                $catalogCount++;
+                $created++;
+            }
+            \\Joomla\\CMS\\Plugin\\PluginHelper::importPlugin('content', 'finder');
+            $app->triggerEvent('onContentAfterSave', ['com_uaflipbook.catalog', $record, !$existing]);
         }
         $app->enqueueMessage(Text::sprintf('COM_UAFLIPBOOK_CSV_IMPORT_RESULT', $created, $updated, $assigned, $skipped));
         $this->setRedirect('index.php?option=com_uaflipbook');
