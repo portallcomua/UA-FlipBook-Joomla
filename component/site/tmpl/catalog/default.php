@@ -1,7 +1,7 @@
 <?php
 defined('_JEXEC') or die;
 
-use Joomla\\CMS\\Language\\Text;
+use Joomla\CMS\Language\Text;
 
 $webAssets = $this->getDocument()->getWebAssetManager();
 $webAssets->registerAndUseStyle('com_uaflipbook.viewer', 'media/com_uaflipbook/css/flipbook.css?v=1.3.0');
