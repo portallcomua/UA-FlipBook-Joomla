@@ -126,14 +126,32 @@ jobs:
           }
           $readerSource = file_get_contents('component/media/js/flipbook.js');
           $readerTemplate = file_get_contents('component/site/tmpl/catalog/default.php');
+          $catalogsTemplate = file_get_contents('component/site/tmpl/catalogs/default.php');
+          $coverPicker = file_get_contents('component/media/js/cover-picker.js');
+          $catalogDetailView = file_get_contents('component/site/src/View/Catalog/HtmlView.php');
+          $dashboardViewSource = file_get_contents('component/admin/src/View/Dashboard/HtmlView.php');
           if (!str_contains($readerSource, 'St.PageFlip') || !str_contains($readerSource, 'flipNext') || !str_contains($readerSource, 'flipPrev')) {
               throw new RuntimeException('The PDF reader must initialize the realistic page-turn engine.');
           }
           if (!str_contains($readerTemplate, 'data-auto-open') || !str_contains($readerSource, "vendor/pdfjs/pdf.js") || str_contains($readerSource, 'pdf.mjs')) {
               throw new RuntimeException('Catalog detail must auto-open the PDF reader and use the bundled classic PDF.js runtime.');
           }
-          if (!str_contains($readerTemplate, 'data-download-pdf') || !str_contains($readerTemplate, 'data-book-host')) {
-              throw new RuntimeException('The reader must include the book stage and original PDF download control.');
+          if (!str_contains($readerTemplate, 'data-download-pdf') || !str_contains($readerTemplate, 'data-book-host')
+              || !str_contains($readerTemplate, 'data-grid hidden') || !str_contains($readerTemplate, 'data-reader-fallback')) {
+              throw new RuntimeException('Catalog detail must open directly into the reader, without showing a second PDF catalogue grid.');
+          }
+          if (!str_contains($catalogsTemplate, 'data-cover-page') || !str_contains($catalogsTemplate, 'catalog-covers.js?v=1.3.0')) {
+              throw new RuntimeException('The public catalogue list must render the selected PDF page as each card cover.');
+          }
+          if (!str_contains($catalogDetailView, '$coverFile') || !str_contains($catalogDetailView, 'uksort($found')) {
+              throw new RuntimeException('The selected cover PDF must be the first PDF opened by the reader.');
+          }
+          if (!str_contains($dashboardViewSource, '$previewCandidates[] = (string) $this->editItem->cover_file;')
+              || str_contains($dashboardViewSource, 'sort($previewCandidates')) {
+              throw new RuntimeException('The admin cover preview must prioritize the selected cover PDF and preserve its selection.');
+          }
+          if (!str_contains($coverPicker, 'import.meta.url') || !str_contains($coverPicker, 'if(!pageInput||!canvas||!urlInput||!status)return;')) {
+              throw new RuntimeException('The cover page picker must load even when the initial PDF URL is empty.');
           }
           if (!str_contains($installerScript, 'installBundledPlugins') || !str_contains($installerScript, 'InstallerHelper::unpack') || !str_contains($installerScript, 'plg_content_uaflipbook.zip') || !str_contains($installerScript, 'plg_finder_uaflipbooksearch.zip')) {
               throw new RuntimeException('Component installer must install and update both bundled companion plugins.');
