@@ -3,7 +3,7 @@ defined('_JEXEC') or die;
 use Joomla\CMS\Language\Text;
 $webAssets=$this->getDocument()->getWebAssetManager();
 $webAssets->registerAndUseStyle('com_uaflipbook.viewer','media/com_uaflipbook/css/flipbook.css');
-$webAssets->registerAndUseScript('com_uaflipbook.viewer','media/com_uaflipbook/js/flipbook.js',[],['defer'=>true,'type'=>'module']);
+$webAssets->registerAndUseScript('com_uaflipbook.viewer','media/com_uaflipbook/js/flipbook.js?v=1.2.9',[],['defer'=>true,'type'=>'module']);
 $pdfJson=json_encode($this->pdfs,JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT);
 ?>
 <div class="uaflipbook-catalog uafb-layout-<?php echo htmlspecialchars((string)($this->catalog->display_mode??'grid'),ENT_QUOTES,'UTF-8'); ?>" data-uaflipbook data-auto-open="<?php echo !empty($this->pdfs) ? '1' : '0'; ?>" data-pages-label="<?php echo Text::_('COM_UAFLIPBOOK_PAGES'); ?>" data-pdf-label="<?php echo Text::_('COM_UAFLIPBOOK_PDF_LABEL'); ?>" data-pdf-error="<?php echo Text::_('COM_UAFLIPBOOK_PDF_LOAD_ERROR'); ?>" data-loading-label="Підготовка книги…" data-page-label="Сторінка" style="--uafb-columns:<?php echo max(2,min(6,(int)($this->catalog->columns_count??3))); ?>;" data-display-mode="<?php echo htmlspecialchars((string)($this->catalog->display_mode??'grid'),ENT_QUOTES,'UTF-8'); ?>">
