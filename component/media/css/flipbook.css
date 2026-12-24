@@ -80,3 +80,8 @@
 .uafb-error{background:rgba(127,29,29,.88);border-color:#f87171;color:#fee2e2}
 .uafb-lock{overflow:hidden!important}
 @media(max-width:680px){.uafb-toolbar{flex-wrap:wrap;justify-content:center;min-height:unset;padding:9px 2px}.uafb-toolbar strong{flex-basis:100%;max-width:100%;text-align:center;margin:0}.uafb-toolbar button{min-width:36px;min-height:36px}.uafb-toolbar [data-download-pdf]{min-height:36px;padding:0 11px}.uafb-stage{gap:5px;padding:8px 0}.uafb-stage>button{min-width:34px;min-height:38px}.uafb-book-host{width:calc(100vw - 86px);height:min(72vh,680px);min-height:300px}.uafb-bottom{min-height:44px}.uafb-bottom input{width:58vw}}
+
+/* Accessible fallback viewer when the optional page-turn engine is unavailable. */
+.uafb-simple-reader .uafb-book-page{margin:0 auto;max-width:min(92vw,520px);box-shadow:0 8px 28px rgba(0,0,0,.35);background:#fff}
+.uafb-simple-reader .uafb-book-page canvas{display:block;width:100%;height:auto}
+.uafb-simple-reader .uafb-book-page[hidden]{display:none!important}
