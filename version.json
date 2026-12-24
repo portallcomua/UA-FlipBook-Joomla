@@ -1,6 +1,6 @@
 {
-  "version": "1.2.8",
-  "package": "https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.8/UA-FlipBook-Joomla-1.2.8.zip",
+  "version": "1.2.9",
+  "package": "https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.9/UA-FlipBook-Joomla-1.2.8.zip",
   "update_manifest": "https://raw.githubusercontent.com/portallcomua/UA-FlipBook-Joomla/main/updates.xml",
   "service": "ua-flipbook-joomla"
 }
