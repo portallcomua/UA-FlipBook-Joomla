@@ -30,6 +30,9 @@ jobs:
           set -euo pipefail
           find component plugin-content plugin-finder -name '*.php' -print0 | xargs -0 -r -n1 php -l
           node --check component/media/js/flipbook.js
+          node --check component/media/js/catalog-covers.js
+          node --check component/media/js/cover-picker.js
+          if grep -R -nE 'pdf\.mjs|pdf\.worker\.mjs' component/media/js; then echo 'Obsolete PDF.js module references remain.'; exit 1; fi
           node --check component/media/js/cover-picker.js
           node --check component/media/js/catalog-covers.js
           find . -name '*.xml' -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
@@ -185,11 +188,11 @@ jobs:
           set -euo pipefail
           mkdir -p component/media/vendor/pdfjs
           cd component/media/vendor/pdfjs
-          npm pack pdfjs-dist@4.10.38
-          tar -xzf pdfjs-dist-4.10.38.tgz
-          cp package/build/pdf.mjs ./pdf.mjs
-          cp package/build/pdf.worker.mjs ./pdf.worker.mjs
-          rm -rf package pdfjs-dist-4.10.38.tgz
+          npm pack pdfjs-dist@3.11.174
+          tar -xzf pdfjs-dist-3.11.174.tgz
+          cp package/build/pdf.js ./pdf.js
+          cp package/build/pdf.worker.js ./pdf.worker.js
+          rm -rf package pdfjs-dist-3.11.174.tgz
       - name: Bundle local StPageFlip reader engine
         run: |
           set -euo pipefail
@@ -209,6 +212,10 @@ jobs:
           mkdir -p build/com_uaflipbook
           cp -R component/. build/com_uaflipbook/
           test -f build/com_uaflipbook/admin/vendor/autoload.php
+          test -s build/com_uaflipbook/media/vendor/pdfjs/pdf.js
+          test -s build/com_uaflipbook/media/vendor/pdfjs/pdf.worker.js
+          test ! -e build/com_uaflipbook/media/vendor/pdfjs/pdf.mjs
+          test ! -e build/com_uaflipbook/media/vendor/pdfjs/pdf.worker.mjs
           (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
           unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
           test -f build/com_uaflipbook/uaflipbook.xml
