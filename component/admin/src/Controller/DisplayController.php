@@ -310,19 +310,71 @@ class DisplayController extends BaseController
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'wb');
         fputcsv($out, ['file_id','catalog_id','catalog_action','catalog_title','catalog_description','catalog_published','file_path','file_url','pdf_title','file_published','preview_page','columns_count','display_mode','cover_file']);
-        $base = rtrim(\Joomla\CMS\Uri\Uri::root(), '/');
+        $base = rtrim(\Joomla\CMS\Uri\Uri::root(false), '/') . '/';
+        $base = preg_replace('#/administrator/?$#i', '/', $base);
+        $base = rtrim($base, '/');
+        $assigned = []; $emptyCatalogs = [];
         foreach ($catalogs as $catalog) {
             $files = json_decode((string) $catalog->files, true) ?: [];
             $titles = json_decode((string) ($catalog->pdf_titles ?? ''), true) ?: [];
-            if (!$files) {
-                fputcsv($out, ['', (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), '', '', '', 0, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
-                continue;
+            $paths = [];
+            foreach ($files as $path) $paths[] = (string) $path;
+            $folders = json_decode((string) ($catalog->folders ?? ''), true) ?: [];
+            foreach ($folders as $folder) {
+                $folder = trim(str_replace('\\', '/', (string) $folder), '/');
+                $realFolder = realpath(JPATH_ROOT . '/' . $folder);
+                $root = realpath(JPATH_ROOT);
+                if (!$realFolder || !$root || !str_starts_with($realFolder, $root . DIRECTORY_SEPARATOR) || !is_dir($realFolder)) continue;
+                try {
+                    $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($realFolder, \FilesystemIterator::SKIP_DOTS));
+                    foreach ($it as $entry) if ($entry->isFile() && strtolower($entry->getExtension()) === 'pdf') $paths[] = str_replace($root . DIRECTORY_SEPARATOR, '', $entry->getPathname());
+                } catch (\Throwable $e) {}
             }
-            foreach ($files as $path) {
-                $path = ltrim(str_replace('\\', '/', (string) $path), '/');
-                $url = $base . '/' . implode('/', array_map('rawurlencode', explode('/', $path)));
-                fputcsv($out, [substr(hash('sha256', $path), 0, 20), (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), $path, $url, (string) ($titles[$path] ?? ''), 1, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
+            $paths = array_values(array_unique($paths));
+            if (!$paths) $emptyCatalogs[] = $catalog;
+            foreach ($paths as $path) {
+                $path = ltrim(str_replace('\\', '/', $path), '/');
+                if (!isset($assigned[$path])) $assigned[$path] = [];
+                $assigned[$path][] = ['catalog'=>$catalog, 'title'=>(string) ($titles[$path] ?? '')];
             }
+        }
+        $allFiles = []; $root = realpath(JPATH_ROOT);
+        if ($root) {
+            $excluded = ['administrator','cache','tmp','logs','.git','vendor'];
+            try {
+                $directory = new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS);
+                $filter = new \RecursiveCallbackFilterIterator($directory, static function ($current) use ($root, $excluded): bool {
+                    if ($current->isLink()) return false;
+                    if ($current->isDir()) {
+                        $real = $current->getRealPath();
+                        if (!$real || !str_starts_with($real, $root . DIRECTORY_SEPARATOR)) return false;
+                        $relative = ltrim(substr($real, strlen($root)), DIRECTORY_SEPARATOR);
+                        return !in_array(strtolower(explode(DIRECTORY_SEPARATOR, $relative)[0] ?? ''), $excluded, true);
+                    }
+                    return $current->isFile() && strtolower($current->getExtension()) === 'pdf';
+                });
+                $it = new \RecursiveIteratorIterator($filter, \RecursiveIteratorIterator::LEAVES_ONLY);
+                foreach ($it as $entry) {
+                    $real = $entry->getRealPath();
+                    if ($real && str_starts_with($real, $root . DIRECTORY_SEPARATOR)) $allFiles[] = str_replace($root . DIRECTORY_SEPARATOR, '', $real);
+                    if (count($allFiles) >= 2000) break;
+                }
+            } catch (\Throwable $e) {}
+        }
+        sort($allFiles, SORT_NATURAL | SORT_FLAG_CASE);
+        foreach ($allFiles as $path) {
+            $url = $base . '/' . implode('/', array_map('rawurlencode', explode('/', $path)));
+            if (!empty($assigned[$path])) {
+                foreach ($assigned[$path] as $assignment) {
+                    $catalog = $assignment['catalog'];
+                    fputcsv($out, [substr(hash('sha256', $path), 0, 20), (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), $path, $url, $assignment['title'], 1, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
+                }
+            } else {
+                fputcsv($out, [substr(hash('sha256', $path), 0, 20), '', 'create', '', '', 0, $path, $url, pathinfo($path, PATHINFO_FILENAME), 0, 1, 3, 'grid', '']);
+            }
+        }
+        foreach ($emptyCatalogs as $catalog) {
+            fputcsv($out, ['', (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), '', '', '', 0, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
         }
         fclose($out);
         $app->close();
