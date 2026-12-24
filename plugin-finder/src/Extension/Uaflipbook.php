@@ -34,17 +34,33 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
         ]);
     }
 
-    public function onFinderAfterSave(FinderEvent\AfterSaveEvent $event): void
+    private function eventContextAndItem($event): array
     {
-        if ($event->getContext() === 'com_uaflipbook.catalog') {
-            $this->reindex((int) $event->getItem()->id);
+        $arguments = is_object($event) && method_exists($event, 'getArguments')
+            ? (array) $event->getArguments()
+            : [];
+        $context = is_object($event) && method_exists($event, 'getContext')
+            ? (string) $event->getContext()
+            : (string) ($arguments['context'] ?? $arguments[0] ?? '');
+        $item = is_object($event) && method_exists($event, 'getItem')
+            ? $event->getItem()
+            : ($arguments['item'] ?? $arguments['subject'] ?? $arguments[1] ?? null);
+        return [$context, $item];
+    }
+
+    public function onFinderAfterSave($event): void
+    {
+        [$context, $item] = $this->eventContextAndItem($event);
+        if ($context === 'com_uaflipbook.catalog' && is_object($item) && !empty($item->id)) {
+            $this->reindex((int) $item->id);
         }
     }
 
-    public function onFinderAfterDelete(FinderEvent\AfterDeleteEvent $event): void
+    public function onFinderAfterDelete($event): void
     {
-        if ($event->getContext() === 'com_uaflipbook.catalog') {
-            $this->remove((int) $event->getItem()->id);
+        [$context, $item] = $this->eventContextAndItem($event);
+        if ($context === 'com_uaflipbook.catalog' && is_object($item) && !empty($item->id)) {
+            $this->remove((int) $item->id);
         }
     }
 
@@ -62,11 +78,14 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
     {
         $db = $this->getDatabase();
         $query = $query instanceof QueryInterface ? $query : $db->createQuery();
+        $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
+        $stateExpression = isset($columns['published']) ? $db->quoteName('a.published') : '1';
         $query->select([
             $db->quoteName('a.id', 'id'),
             $db->quoteName('a.title', 'title'),
             $db->quoteName('a.description', 'summary'),
-            '1 AS ' . $db->quoteName('state'),
+            $stateExpression . ' AS ' . $db->quoteName('state'),
+            $stateExpression . ' AS ' . $db->quoteName('published'),
         ])->from($db->quoteName($this->table, 'a'));
         return $query;
     }
@@ -74,14 +93,20 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
     protected function getStateQuery()
     {
         $db = $this->getDatabase();
+        $columns = array_change_key_case($db->getTableColumns($db->getPrefix() . 'uaflipbook_catalogs'), CASE_LOWER);
+        $stateExpression = isset($columns['published']) ? $db->quoteName('a.published') : '1';
         return $db->createQuery()
-            ->select([$db->quoteName('a.id', 'id'), '1 AS ' . $db->quoteName('state')])
+            ->select([
+                $db->quoteName('a.id', 'id'),
+                $stateExpression . ' AS ' . $db->quoteName('state'),
+                $stateExpression . ' AS ' . $db->quoteName('published'),
+            ])
             ->from($db->quoteName($this->table, 'a'));
     }
 
     protected function translateState($item, $category = null)
     {
-        return 1;
+        return isset($item->published) ? (int) $item->published : (int) ($item->state ?? 1);
     }
 
     protected function index(Result $item)
@@ -92,28 +117,16 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
 
         $db = $this->getDatabase();
 
-        // Self-heal older installations where the component update did not run its schema migration.
+        // Schema changes run only in the component installer, never during indexing.
         $tableName = $db->getPrefix() . 'uaflipbook_catalogs';
         $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
-        if (!isset($columns['pdf_titles'])) {
-            try {
-                $db->setQuery(
-                    'ALTER TABLE ' . $db->quoteName($tableName)
-                    . ' ADD ' . $db->quoteName('pdf_titles') . ' mediumtext NULL'
-                )->execute();
-            } catch (\Throwable $e) {
-                // Re-read below: another request may have added the column concurrently.
-            }
-            $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
-        }
-        $hasPdfTitles = isset($columns['pdf_titles']);
-
         $select = [
             $db->quoteName('files'),
             $db->quoteName('folders'),
             $db->quoteName('description'),
+            isset($columns['published']) ? $db->quoteName('published') : '1 AS ' . $db->quoteName('published'),
         ];
-        if ($hasPdfTitles) {
+        if (isset($columns['pdf_titles'])) {
             $select[] = $db->quoteName('pdf_titles');
         }
         $query = $db->getQuery(true)
@@ -123,6 +136,10 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
         $db->setQuery($query);
         $record = $db->loadObject();
         if (!$record) return;
+        if (isset($record->published) && (int) $record->published !== 1) {
+            $this->remove($item->id);
+            return;
+        }
 
         $files = json_decode((string) $record->files, true) ?: [];
         $folders = json_decode((string) ($record->folders ?? ''), true) ?: [];
@@ -158,6 +175,7 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
             if ($relative === '' || str_contains($relative, '..') || strtolower(pathinfo($relative, PATHINFO_EXTENSION)) !== 'pdf') continue;
             $real = realpath(JPATH_ROOT . '/' . $relative);
             if (!$real || !$root || !str_starts_with($real, $root . DIRECTORY_SEPARATOR) || !is_file($real) || !is_readable($real)) continue;
+            if ((int) filesize($real) > 20 * 1024 * 1024) continue;
             try {
                 $document = $parser->parseFile($real);
                 $content = trim(preg_replace('/\s+/u', ' ', (string) $document->getText()));
@@ -175,8 +193,8 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
         $item->route = $item->url;
         $item->access = 1;
         $item->state = 1;
-        $item->summary = trim(strip_tags((string) $record->description)) . ' ' . implode("\n", $text);
-        $item->summary = mb_substr($item->summary, 0, 200000);
+        $item->summary = mb_substr(trim(strip_tags((string) $record->description)), 0, 500);
+        $item->body = mb_substr(implode("\n", $text), 0, 180000);
         $item->addTaxonomy('Type', $this->type_title);
         Helper::getContentExtras($item);
         $this->indexer->index($item);
