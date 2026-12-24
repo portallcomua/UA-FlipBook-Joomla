@@ -58,10 +58,10 @@ jobs:
           if (str_contains($publicList, 'ALTER TABLE') || str_contains($finderPlugin, 'ALTER TABLE')) {
               throw new RuntimeException('Public requests and finder indexing must not run DDL.');
           }
-          if (str_contains($installer, "delete((int) $id)") || str_contains($installer, "quote('com_search')")) {
+          if (str_contains($installer, 'delete((int) ' . '$id' . ')') || str_contains($installer, "quote('com_search')")) {
               throw new RuntimeException('Installer must not delete existing administrator search menu items.');
           }
-          if (str_contains($installer, "set($db->quoteName('enabled') . ' = 1')")) {
+          if (str_contains($installer, "->set(" . '$db->quoteName' . "('enabled') . ' = 1')")) {
               throw new RuntimeException('Installer must preserve disabled plugin states.');
           }
           if (str_contains($license, '$identity->email') || !str_contains($license, "get('license_email', '')")) {
