@@ -36,7 +36,7 @@ $primaryPdf = $this->pdfs[0] ?? null;
             <button type="button" data-zoom-out aria-label="<?php echo Text::_('COM_UAFLIPBOOK_ZOOM_OUT'); ?>">−</button>
             <button type="button" data-zoom-in aria-label="<?php echo Text::_('COM_UAFLIPBOOK_ZOOM_IN'); ?>">+</button>
             <span data-page-count></span>
-            <a class="uafb-download" data-download-pdf href="#" download hidden><?php echo Text::_('COM_UAFLIPBOOK_OPEN_PDF'); ?></a>
+            <a class="uafb-download" data-download-pdf href="#" download hidden><?php echo Text::_('COM_UAFLIPBOOK_DOWNLOAD_PDF'); ?></a>
             <button type="button" data-fullscreen aria-label="<?php echo Text::_('COM_UAFLIPBOOK_FULLSCREEN'); ?>">⛶</button>
             <button type="button" data-close aria-label="<?php echo Text::_('COM_UAFLIPBOOK_CLOSE'); ?>">×</button>
         </div>
