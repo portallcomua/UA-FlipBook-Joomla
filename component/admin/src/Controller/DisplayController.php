@@ -541,7 +541,7 @@ class DisplayController extends BaseController
                 $catalogCount++;
                 $created++;
             }
-            \Joomla\\CMS\\Plugin\\PluginHelper::importPlugin('content', 'finder');
+            \Joomla\CMS\Plugin\PluginHelper::importPlugin('content', 'finder');
             $app->triggerEvent('onContentAfterSave', ['com_uaflipbook.catalog', $record, !$existing]);
         }
         $app->enqueueMessage(Text::sprintf('COM_UAFLIPBOOK_CSV_IMPORT_RESULT', $created, $updated, $assigned, $skipped));
