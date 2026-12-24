@@ -7,7 +7,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.2.1';
+    private const VERSION = '1.2.2';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -87,6 +87,14 @@ class com_uaflipbookInstallerScript
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
             ->where($db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_uaflipbook'));
         $db->setQuery($update)->execute();
+
+        // Remove the obsolete Joomla administrator menu entry that still points to removed com_search.
+        $removeLegacySearch = $db->getQuery(true)
+            ->delete($db->quoteName('#__menu'))
+            ->where($db->quoteName('client_id') . ' = 1')
+            ->where($db->quoteName('link') . ' LIKE ' . $db->quote('index.php?option=com_search%'));
+        $db->setQuery($removeLegacySearch)->execute();
+
         return true;
     }
 
