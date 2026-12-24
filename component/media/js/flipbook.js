@@ -3,8 +3,8 @@
 const root=document.querySelector('[data-uaflipbook]');if(!root)return;
 let docs=[];try{docs=JSON.parse(root.querySelector('[data-pdfs]')?.textContent||'[]');}catch(e){console.error('UA FlipBook: invalid PDF list',e);return;}
 const grid=root.querySelector('[data-grid]'),viewer=root.querySelector('[data-viewer]');
-if(!grid||!viewer)return;
-const host=viewer.querySelector('[data-book-host]'),errorBox=viewer.querySelector('[data-viewer-error]');
+if(!viewer)return;
+const host=viewer.querySelector('[data-book-host]'),errorBox=viewer.querySelector('[data-viewer-error]'),fallback=root.querySelector('[data-reader-fallback]');
 const loading=viewer.querySelector('[data-book-loading]'),range=viewer.querySelector('[data-page-range]');
 const pageLabel=viewer.querySelector('[data-page-label]'),pageCount=viewer.querySelector('[data-page-count]');
 let pdf=null,pageFlip=null,currentDoc=null,zoom=1,renderToken=0,flipLibPromise=null;
@@ -37,7 +37,7 @@ async function loadPdf(url){
   return await lib.getDocument({data:new Uint8Array(data),isEvalSupported:false}).promise;
  }
 }
-function showError(error){errorBox.textContent=label('pdfError','Не вдалося відкрити PDF.')+' ('+(error?.message||String(error))+')';errorBox.hidden=false;console.error('UA FlipBook:',error);}
+function showError(error){errorBox.textContent=label('pdfError','Не вдалося відкрити PDF.')+' ('+(error?.message||String(error))+')';errorBox.hidden=false;if(fallback)fallback.hidden=false;console.error('UA FlipBook:',error);}
 function setPage(index){
  if(!pdf)return;const n=Math.max(0,Math.min(pdf.numPages-1,Number(index)||0));
  pageLabel.textContent=(n+1)+' / '+pdf.numPages;pageCount.textContent=pdf.numPages+' '+label('pagesLabel','сторінок');range.max=String(pdf.numPages);range.value=String(n+1);
@@ -78,17 +78,17 @@ async function renderBook(item,token){
  try{
   const PageFlip=await pageFlipLibrary();if(token!==renderToken)return;
   pageFlip=new PageFlip(host,{width,height,size:'stretch',minWidth:260,maxWidth:520,minHeight:360,maxHeight:720,drawShadow:true,flippingTime:650,usePortrait:true,startPage:0,autoSize:true,maxShadowOpacity:.42,showCover:true,mobileScrollSupport:false,swipeDistance:24,clickEventForward:true,useMouseEvents:true});
-  pageFlip.on('flip',e=>{setPage(e.data);renderAround(e.data,token).catch(showError);});pageFlip.loadFromHTML(pages);
- }catch(engineError){console.warn('UA FlipBook: page-turn engine unavailable; using page viewer.',engineError);host.classList.add('uafb-simple-reader');pages.forEach((el,i)=>{el.hidden=i!==0;});}
+  pageFlip.on('flip',e=>{setPage(e.data);renderAround(e.data,token).catch(showError);});pageFlip.loadFromHTML(host.querySelectorAll('.uafb-book-page'));
+ }catch(engineError){console.warn('UA FlipBook: page-turn engine unavailable; using page viewer.',engineError);if(pageFlip){try{pageFlip.destroy();}catch(e){}pageFlip=null;}host.classList.add('uafb-simple-reader');pages.forEach((el,i)=>{el.hidden=i!==0;});}
  loading.hidden=true;setPage(0);
 }
 async function openBook(item){
- currentDoc=item;viewer.hidden=false;document.body.classList.add('uafb-lock');viewer.querySelector('[data-book-title]').textContent=item.title;
+ currentDoc=item;if(fallback)fallback.hidden=true;viewer.hidden=false;document.body.classList.add('uafb-lock');viewer.querySelector('[data-book-title]').textContent=item.title;
  const download=viewer.querySelector('[data-download-pdf]');download.href=item.url;download.setAttribute('download',(item.path||item.title||'book.pdf').split('/').pop());download.hidden=false;
  errorBox.hidden=true;loading.hidden=false;loading.textContent=label('loadingLabel','Підготовка книги…');pageLabel.textContent='—';pageCount.textContent='';range.value='1';
  destroyReader();const token=++renderToken;try{await renderBook(item,token);}catch(e){if(token===renderToken){loading.hidden=true;showError(e);}}
 }
-Array.from(grid.querySelectorAll('[data-pdf-card]')).forEach((card,i)=>{const item=docs[i];if(!item)return;card.querySelectorAll('[data-open-book]').forEach(button=>button.addEventListener('click',()=>openBook(item)));});
+if(grid)Array.from(grid.querySelectorAll('[data-pdf-card]')).forEach((card,i)=>{const item=docs[i];if(!item)return;card.querySelectorAll('[data-open-book]').forEach(button=>button.addEventListener('click',()=>openBook(item)));});
 viewer.querySelector('[data-close]').addEventListener('click',closeViewer);
 viewer.querySelector('[data-prev]').addEventListener('click',()=>pageFlip?pageFlip.flipPrev('bottom'):setPage(fallbackIndex-1));
 viewer.querySelector('[data-next]').addEventListener('click',()=>pageFlip?pageFlip.flipNext('bottom'):setPage(fallbackIndex+1));
@@ -99,4 +99,5 @@ range.addEventListener('change',()=>{const n=Math.max(0,Number(range.value)-1);i
 document.addEventListener('keydown',e=>{if(viewer.hidden)return;if(e.key==='Escape'&&!document.fullscreenElement)closeViewer();if(e.key==='ArrowRight')pageFlip?pageFlip.flipNext('bottom'):setPage(fallbackIndex+1);if(e.key==='ArrowLeft')pageFlip?pageFlip.flipPrev('bottom'):setPage(fallbackIndex-1);});
 viewer.querySelector('[data-download-pdf]').addEventListener('click',e=>{if(!currentDoc?.url)e.preventDefault();});
 if(root.dataset.autoOpen==='1'&&docs[0])requestAnimationFrame(()=>openBook(docs[0]));
+else if(fallback)fallback.hidden=false;
 })();
