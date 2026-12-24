@@ -14,7 +14,7 @@ class HtmlView extends BaseHtmlView
     public string $checkoutUrl = '';
     public string $privatUrl = '';
     public string $price = '';
-    public string $version = '1.2.9';
+    public string $version = '1.3.0';
     public ?object $editItem = null;
     public array $availableFiles = [];
     public int $pdfCount = 0;
@@ -124,8 +124,13 @@ class HtmlView extends BaseHtmlView
         $root = realpath(JPATH_ROOT);
         $previewCandidates = [];
         if ($this->editItem) {
-            $previewCandidates = json_decode((string) $this->editItem->files, true) ?: [];
-            if (!empty($this->editItem->cover_file)) array_unshift($previewCandidates, (string) $this->editItem->cover_file);
+            $previewCandidates = [];
+            if (!empty($this->editItem->cover_file)) {
+                $previewCandidates[] = (string) $this->editItem->cover_file;
+            }
+            foreach (json_decode((string) $this->editItem->files, true) ?: [] as $file) {
+                $previewCandidates[] = (string) $file;
+            }
             $editFolders = json_decode((string) $this->editItem->folders, true) ?: [];
             foreach ($editFolders as $folder) {
                 $folder = trim(str_replace('\\', '/', (string) $folder), '/');
@@ -146,7 +151,6 @@ class HtmlView extends BaseHtmlView
                 }
             }
             $previewCandidates = array_values(array_unique($previewCandidates));
-            sort($previewCandidates, SORT_NATURAL | SORT_FLAG_CASE);
         }
         if (!$previewCandidates) $previewCandidates = $this->availableFiles;
         $root = realpath(JPATH_ROOT);

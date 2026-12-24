@@ -85,3 +85,11 @@
 .uafb-simple-reader .uafb-book-page{margin:0 auto;max-width:min(92vw,520px);box-shadow:0 8px 28px rgba(0,0,0,.35);background:#fff}
 .uafb-simple-reader .uafb-book-page canvas{display:block;width:100%;height:auto}
 .uafb-simple-reader .uafb-book-page[hidden]{display:none!important}
+
+/* Direct catalogue click opens the selected PDF as a book, not a second catalogue grid. */
+.uafb-direct-reader{min-height:70vh}
+.uafb-direct-reader>[data-grid][hidden]{display:none!important}
+.uafb-reader-fallback{max-width:900px;margin:24px auto;padding:18px 22px;border:1px solid #dbe3ef;border-radius:14px;background:#f8fafc;color:#334155}
+.uafb-reader-fallback[hidden]{display:none!important}
+.uafb-reader-fallback a{font-weight:700;color:#1d4ed8}
+.uafb-category-cover canvas{width:100%;height:100%;object-fit:contain}

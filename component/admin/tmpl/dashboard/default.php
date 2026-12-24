@@ -15,7 +15,7 @@ $siteRoot = rtrim(Uri::root(false), '/') . '/';
 $siteRoot = preg_replace('#/administrator/?$#i', '/', $siteRoot);
 $previewPage = max(1, (int) ($edit->preview_page ?? 1));
 $webAssets = $this->getDocument()->getWebAssetManager();
-$webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflipbook/js/cover-picker.js?v=1.2.9', [], ['defer' => true, 'type' => 'module']);
+$webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflipbook/js/cover-picker.js?v=1.3.0', [], ['defer' => true, 'type' => 'module']);
 ?>
 <div class="container-fluid">
     <h1><?php echo Text::_('COM_UAFLIPBOOK_ADMIN_TITLE'); ?></h1>
