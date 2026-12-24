@@ -105,7 +105,7 @@ class com_uaflipbookInstallerScript
         $componentsParentId = (int) $db->loadResult();
 
         if ($finderId && $componentsParentId) {
-            $link = 'index.php?option=com_finder&view=search';
+            $link = 'index.php?option=com_finder';
             $existingQuery = $db->getQuery(true)
                 ->select($db->quoteName('id'))
                 ->from($db->quoteName('#__menu'))
