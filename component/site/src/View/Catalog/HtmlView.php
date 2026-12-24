@@ -15,7 +15,7 @@ class HtmlView extends BaseHtmlView
  {
   $id=Factory::getApplication()->getInput()->getInt('id');$db=Factory::getContainer()->get(DatabaseInterface::class);
   $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->where('id='.(int)$id));$this->catalog=$db->loadObject();
-  if(!$this->catalog)throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_ERROR_CATALOG_NOT_FOUND'),404);
+  if(!$this->catalog || (isset($this->catalog->published) && (int) $this->catalog->published !== 1))throw new \RuntimeException(Text::_('COM_UAFLIPBOOK_ERROR_CATALOG_NOT_FOUND'),404);
   $document=Factory::getApplication()->getDocument();$document->setTitle((string)$this->catalog->title);
   if(trim((string)$this->catalog->description)!=='')$document->setDescription(strip_tags((string)$this->catalog->description));
   $folders=json_decode((string)$this->catalog->folders,true)?:[];$files=json_decode((string)$this->catalog->files,true)?:[];$found=[];
