@@ -517,7 +517,7 @@ class DisplayController extends BaseController
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('element') . '=' . $db->quote('com_uaflipbook'))
             ->where($db->quoteName('type') . '=' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . '=0');
+            ;
         $db->setQuery($query);
         $params = json_decode((string) $db->loadResult(), true) ?: [];
         $params['license_email'] = $email;
@@ -527,7 +527,7 @@ class DisplayController extends BaseController
             ->set($db->quoteName('params') . '=' . $db->quote(json_encode($params, JSON_UNESCAPED_UNICODE)))
             ->where($db->quoteName('element') . '=' . $db->quote('com_uaflipbook'))
             ->where($db->quoteName('type') . '=' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . '=0');
+            ;
         $db->setQuery($update)->execute();
         foreach (glob(JPATH_CACHE . '/uaflipbook-license-*.json') ?: [] as $cacheFile) {
             @unlink($cacheFile);
