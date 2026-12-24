@@ -388,8 +388,7 @@ class DisplayController extends BaseController
                 if (str_contains($path, '..') || str_starts_with($path, '/') || preg_match('/^[a-z]:/i', $path) || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'pdf') { $skipped++; continue; }
                 $real = realpath(JPATH_ROOT . '/' . $path); $root = realpath(JPATH_ROOT);
                 if (!$real || !$root || !str_starts_with($real, $root . DIRECTORY_SEPARATOR) || !is_file($real) || !is_readable($real)) { $skipped++; continue; }
-                $expectedId = substr(hash('sha256', $path), 0, 20);
-                if (!empty($row['file_id']) && !hash_equals($expectedId, trim((string) $row['file_id']))) { $skipped++; continue; }
+                if (!empty($row['file_id']) && !preg_match('/^[a-f0-9]{20}$/i', trim((string) $row['file_id']))) { $skipped++; continue; }
                 $files[] = $path;
                 $custom = trim(strip_tags((string) ($row['pdf_title'] ?? '')));
                 if ($custom !== '') $titles[$path] = mb_substr($custom, 0, 190);
