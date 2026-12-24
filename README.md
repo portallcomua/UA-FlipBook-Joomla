@@ -28,3 +28,7 @@ From the component dashboard, export the current catalog assignments to CSV. The
 - preview and display settings.
 
 For an unassigned PDF, fill in `catalog_title`, keep `catalog_action=create`, and set `file_published=1` to add it to a new catalog. Import verifies that each local path points to a readable PDF inside the Joomla root. A row with `file_published=0` is not assigned. Removing a PDF row from an edited catalog removes only its catalog assignment; it never deletes the physical PDF. A catalog with `catalog_action=none` keeps its catalog settings while its PDF assignments can be edited.
+
+### Release validation
+
+The 1.2.7 build validates the PDF viewer fallback and CSV catalog import/export before packaging.
