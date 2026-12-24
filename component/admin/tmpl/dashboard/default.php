@@ -19,6 +19,23 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
 ?>
 <div class="container-fluid">
     <h1><?php echo Text::_('COM_UAFLIPBOOK_ADMIN_TITLE'); ?></h1>
+
+    <div class="card mb-3">
+        <div class="card-header">CSV — імпорт та експорт каталогів</div>
+        <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+            <div>
+                <p class="mb-2">Експорт містить ID каталогу, ID PDF, відносний шлях і публічну URL. Видалення рядка прибирає PDF лише з каталогу; сам файл на сайті не видаляється.</p>
+                <a class="btn btn-outline-primary" href="index.php?option=com_uaflipbook&amp;task=display.exportCsv">Експортувати CSV</a>
+            </div>
+            <form method="post" enctype="multipart/form-data" action="index.php?option=com_uaflipbook&amp;task=display.importCsv">
+                <label class="form-label" for="uafb-csv-file">Імпорт відредагованого CSV</label>
+                <input class="form-control mb-2" id="uafb-csv-file" type="file" name="csv_file" accept=".csv,text/csv" required>
+                <button class="btn btn-primary">Імпортувати CSV</button>
+                <?php echo HTMLHelper::_('form.token'); ?>
+            </form>
+        </div>
+    </div>
+
     <p><?php echo Text::sprintf('COM_UAFLIPBOOK_VERSION_LABEL', htmlspecialchars($this->version, ENT_QUOTES, 'UTF-8')); ?></p>
 
     <div class="alert <?php echo $pro ? 'alert-success' : 'alert-info'; ?>">
