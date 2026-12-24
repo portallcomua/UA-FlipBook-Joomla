@@ -11,7 +11,7 @@ const label=(key,fallback)=>root.dataset[key]||fallback;
 const pdfLibrary=()=>pdfLib||=import('../vendor/pdfjs/pdf.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.mjs',import.meta.url).href;return m;});
 const pageFlipLibrary=()=>flipLib||=new Promise((resolve,reject)=>{
  if(window.St?.PageFlip)return resolve(window.St.PageFlip);
- const script=document.createElement('script');script.src=new URL('../vendor/pageflip/page-flip.browser.min.js',import.meta.url).href;script.async=true;
+ const script=document.createElement('script');script.src=new URL('../vendor/pageflip/page-flip.browser.js',import.meta.url).href;script.async=true;
  script.onload=()=>window.St?.PageFlip?resolve(window.St.PageFlip):reject(new Error('PageFlip engine unavailable'));
  script.onerror=()=>reject(new Error('PageFlip engine failed to load'));document.head.append(script);
 });
