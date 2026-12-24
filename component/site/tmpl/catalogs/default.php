@@ -6,7 +6,7 @@ use Joomla\CMS\Router\Route;
 
 $webAssets = $this->getDocument()->getWebAssetManager();
 $webAssets->registerAndUseStyle('com_uaflipbook.viewer', 'media/com_uaflipbook/css/flipbook.css');
-$webAssets->registerAndUseScript('com_uaflipbook.catalogcovers', 'media/com_uaflipbook/js/catalog-covers.js', [], ['defer' => true, 'type' => 'module']);
+$webAssets->registerAndUseScript('com_uaflipbook.catalogcovers', 'media/com_uaflipbook/js/catalog-covers.js?v=1.2.9', [], ['defer' => true, 'type' => 'module']);
 ?>
 <div class="uaflipbook-catalog uafb-category-list">
     <header class="uafb-heading">
