@@ -151,6 +151,16 @@ jobs:
           $csvTemplate = file_get_contents('component/admin/tmpl/dashboard/default.php');
           $catalogList = file_get_contents('component/site/src/View/Catalogs/HtmlView.php');
           $publicCatalog = file_get_contents('component/site/src/View/Catalog/HtmlView.php');
+          $exportStart = strpos($csvController, 'public function exportCsv(): void');
+          $importStart = strpos($csvController, 'public function importCsv(): void');
+          $exportMethod = ($exportStart !== false && $importStart !== false) ? substr($csvController, $exportStart, $importStart - $exportStart) : '';
+          if (!str_contains($exportMethod, "header('Content-Type: text/csv; charset=UTF-8')")
+              || !str_contains($exportMethod, "header('Content-Disposition: attachment; filename=\\"ua-flipbook-catalogs.csv\\"')")
+              || !str_contains($exportMethod, 'while (ob_get_level() > 0)')
+              || !str_contains($exportMethod, 'echo $csv;') || !str_contains($exportMethod, 'exit;')
+              || str_contains($exportMethod, '$app->close()')) {
+              throw new RuntimeException('CSV export must bypass Joomla HTML rendering and return a raw CSV attachment.');
+          }
           if (!str_contains($csvController, 'function exportCsv') || !str_contains($csvController, 'function importCsv')
               || !str_contains($csvTemplate, 'task=display.exportCsv') || !str_contains($csvTemplate, 'task=display.importCsv')) {
               throw new RuntimeException('CSV import/export controls or controller actions are missing.');
