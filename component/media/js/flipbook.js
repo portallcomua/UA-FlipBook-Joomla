@@ -73,7 +73,7 @@ async function renderBook(item,token){
  const first=await pdf.getPage(1),base=first.getViewport({scale:1});first.cleanup();
  const height=650,width=Math.max(280,Math.min(500,Math.round(height*base.width/base.height)));
  const fragment=document.createDocumentFragment();pages=[];
- for(let n=0;n<pdf.numPages;n++){const el=document.createElement('div');el.className='uafb-book-page';el.dataset.pageIndex=String(n);el.hidden=n!==0;if(n===0||n===pdf.numPages-1)el.dataset.density='hard';fragment.append(el);pages.push(el);}
+ for(let n=0;n<pdf.numPages;n++){const el=document.createElement('div');el.className='uafb-book-page';el.style.width=width+'px';el.style.height=height+'px';el.dataset.pageIndex=String(n);el.hidden=n!==0;if(n===0||n===pdf.numPages-1)el.dataset.density='hard';fragment.append(el);pages.push(el);}
  host.replaceChildren(fragment);fallbackIndex=0;await renderAround(0,token);if(token!==renderToken)return;
  try{
   const PageFlip=await pageFlipLibrary();if(token!==renderToken)return;
