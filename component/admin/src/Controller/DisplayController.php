@@ -357,7 +357,6 @@ class DisplayController extends BaseController
                 foreach ($it as $entry) {
                     $real = $entry->getRealPath();
                     if ($real && str_starts_with($real, $root . DIRECTORY_SEPARATOR)) $allFiles[] = str_replace($root . DIRECTORY_SEPARATOR, '', $real);
-                    if (count($allFiles) >= 2000) break;
                 }
             } catch (\Throwable $e) {}
         }
