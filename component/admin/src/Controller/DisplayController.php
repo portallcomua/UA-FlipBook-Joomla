@@ -345,6 +345,7 @@ class DisplayController extends BaseController
             $this->setRedirect('index.php?option=com_uaflipbook'); return;
         }
         $header = fgetcsv($handle, 0, ',', '"', '');
+        if (isset($header[0])) $header[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $header[0]);
         if (!$header || !in_array('file_id', $header, true) || !in_array('catalog_action', $header, true) || !in_array('file_path', $header, true)) {
             fclose($handle);
             $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_CSV_FORMAT_ERROR'), 'error');
@@ -395,20 +396,20 @@ class DisplayController extends BaseController
                 $assigned++;
             }
             $files = array_values(array_unique($files));
-            $published = (int) ($meta['catalog_published'] ?? '1') === 0 ? 0 : 1;
-            $title = $group['title'] ?: (string) ($existing->title ?? '');
+            $published = $group['action'] === 'none' ? (int) ($existing->published ?? 1) : ((int) ($meta['catalog_published'] ?? '1') === 0 ? 0 : 1);
+            $title = $group['action'] === 'none' ? (string) ($existing->title ?? '') : ($group['title'] ?: (string) ($existing->title ?? ''));
             if ($title === '') { $skipped += count($group['rows']); continue; }
             $now = Factory::getDate()->toSql();
             $record = (object) [
                 'title' => mb_substr($title, 0, 190),
-                'description' => trim((string) ($meta['catalog_description'] ?? '')) !== '' ? strip_tags((string) $meta['catalog_description']) : (string) ($existing->description ?? ''),
+                'description' => $group['action'] === 'none' ? (string) ($existing->description ?? '') : (trim((string) ($meta['catalog_description'] ?? '')) !== '' ? strip_tags((string) $meta['catalog_description']) : (string) ($existing->description ?? '')),
                 'folders' => (string) ($existing->folders ?? '[]'),
                 'files' => json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'preview_page' => max(1, min(999, (int) ($meta['preview_page'] ?? $existing->preview_page ?? 1))),
+                'preview_page' => $group['action'] === 'none' ? (int) ($existing->preview_page ?? 1) : max(1, min(999, (int) ($meta['preview_page'] ?? $existing->preview_page ?? 1))),
                 'pdf_titles' => json_encode($titles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'columns_count' => max(2, min(6, (int) ($meta['columns_count'] ?? $existing->columns_count ?? 3))),
-                'display_mode' => in_array(($meta['display_mode'] ?? ''), ['grid','list','magazine'], true) ? $meta['display_mode'] : (string) ($existing->display_mode ?? 'grid'),
-                'cover_file' => (string) ($meta['cover_file'] ?? $existing->cover_file ?? ''),
+                'columns_count' => $group['action'] === 'none' ? (int) ($existing->columns_count ?? 3) : max(2, min(6, (int) ($meta['columns_count'] ?? $existing->columns_count ?? 3))),
+                'display_mode' => $group['action'] === 'none' ? (string) ($existing->display_mode ?? 'grid') : (in_array(($meta['display_mode'] ?? ''), ['grid','list','magazine'], true) ? $meta['display_mode'] : (string) ($existing->display_mode ?? 'grid')),
+                'cover_file' => $group['action'] === 'none' ? (string) ($existing->cover_file ?? '') : (string) ($meta['cover_file'] ?? $existing->cover_file ?? ''),
                 'published' => $published,
                 'modified' => $now,
             ];
