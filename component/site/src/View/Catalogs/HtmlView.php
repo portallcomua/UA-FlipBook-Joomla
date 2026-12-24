@@ -80,10 +80,16 @@ class HtmlView extends BaseHtmlView
 
         foreach ($this->items as $item) {
             $item->preview_url = '';
-            $candidates = json_decode((string) ($item->files ?? ''), true) ?: [];
+            // The selected cover PDF is always first; it is the actual cover
+            // source shown on the public catalogue page.
+            $candidates = [];
             if (!empty($item->cover_file)) {
-                array_unshift($candidates, (string) $item->cover_file);
+                $candidates[] = (string) $item->cover_file;
             }
+            foreach (json_decode((string) ($item->files ?? ''), true) ?: [] as $file) {
+                $candidates[] = (string) $file;
+            }
+            $candidates = array_values(array_unique($candidates));
             $item->columns_count = max(2, min(6, (int) ($item->columns_count ?? 3)));
             $item->display_mode = in_array(($item->display_mode ?? 'grid'), ['grid', 'list', 'magazine'], true)
                 ? $item->display_mode : 'grid';
@@ -114,7 +120,7 @@ class HtmlView extends BaseHtmlView
                 }
                 $real = realpath(JPATH_ROOT . '/' . $candidate);
                 if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && is_file($real) && is_readable($real)) {
-                    $item->preview_url = rtrim(Uri::root(), '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $candidate)));
+                    $item->preview_url = rtrim(Uri::root(false), '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $candidate)));
                     break;
                 }
             }
