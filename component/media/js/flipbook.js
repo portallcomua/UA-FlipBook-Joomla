@@ -1,221 +1,62 @@
 (() => {
-    'use strict';
-
-    const root = document.querySelector('[data-uaflipbook]');
-    if (!root) return;
-
-    const docs = JSON.parse(root.querySelector('[data-pdfs]')?.textContent || '[]');
-    const grid = root.querySelector('[data-grid]');
-    const search = root.querySelector('[data-search]');
-    const viewer = root.querySelector('[data-viewer]');
-    const left = viewer.querySelector('[data-page-left]');
-    const right = viewer.querySelector('[data-page-right]');
-    const leftContext = left.getContext('2d');
-    const rightContext = right.getContext('2d');
-    const errorBox = viewer.querySelector('[data-viewer-error]');
-    const mobile = window.matchMedia('(max-width: 640px)');
-    const coverCache = new Map();
-
-    let filtered = docs;
-    let page = 1;
-    let pdf = null;
-    let zoom = 1;
-    let touchStart = null;
-    let mouseStart = null;
-    let pdfLibraryPromise = null;
-    let searchTimer = null;
-    let renderToken = 0;
-
-    const message = (key, fallback) => root.dataset[key] || fallback;
-    const pageStep = () => mobile.matches ? 1 : 2;
-    const library = () => {
-        if (!pdfLibraryPromise) {
-            pdfLibraryPromise = import('../vendor/pdfjs/pdf.mjs').then((pdfjs) => {
-                pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.mjs', import.meta.url).href;
-                return pdfjs;
-            });
-        }
-        return pdfLibraryPromise;
-    };
-    const loadPdf = async (url) => (await library()).getDocument({ url }).promise;
-
-    async function drawPage(number, canvas, context, token) {
-        const loadedPage = await pdf.getPage(number);
-        if (token !== renderToken) return;
-        const base = loadedPage.getViewport({ scale: 1 });
-        const availableWidth = mobile.matches ? viewer.clientWidth - 48 : (viewer.clientWidth / 2) - 44;
-        const scale = Math.min(1.4, zoom, Math.max(0.2, availableWidth / base.width));
-        const viewport = loadedPage.getViewport({ scale });
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
-        await loadedPage.render({ canvasContext: context, viewport }).promise;
-    }
-
-    async function paint() {
-        if (!pdf) return;
-        const token = ++renderToken;
-        const step = pageStep();
-        const first = Math.min(page, pdf.numPages);
-        const second = step === 2 ? Math.min(page + 1, pdf.numPages) : 0;
-        left.hidden = false;
-        right.hidden = !second || second <= first;
-        try {
-            await drawPage(first, left, leftContext, token);
-            if (second > first) await drawPage(second, right, rightContext, token);
-            if (token !== renderToken) return;
-            viewer.querySelector('[data-page-label]').textContent =
-                second > first ? first + '–' + second + ' / ' + pdf.numPages : first + ' / ' + pdf.numPages;
-            viewer.querySelector('[data-page-count]').textContent =
-                pdf.numPages + ' ' + message('pagesLabel', 'pages');
-            const range = viewer.querySelector('[data-page-range]');
-            range.max = pdf.numPages;
-            range.value = first;
-            viewer.querySelector('[data-prev]').disabled = page <= 1;
-            viewer.querySelector('[data-next]').disabled = page + step > pdf.numPages;
-        } catch (error) {
-            if (token === renderToken) showError(error);
-        }
-    }
-
-    function showError(error) {
-        if (errorBox) {
-            errorBox.textContent = message('pdfError', 'Unable to load PDF');
-            errorBox.hidden = false;
-        }
-        console.error('UA FlipBook PDF error:', error);
-    }
-
-    function turn(direction) {
-        if (!pdf) return;
-        page = Math.max(1, Math.min(pdf.numPages, page + direction * pageStep()));
-        paint();
-    }
-
-    function closeViewer() {
-        renderToken++;
-        viewer.hidden = true;
-        document.body.classList.remove('uafb-lock');
-        if (pdf && typeof pdf.destroy === 'function') pdf.destroy();
-        pdf = null;
-    }
-
-    async function openBook(documentItem) {
-        viewer.hidden = false;
-        document.body.classList.add('uafb-lock');
-        viewer.querySelector('[data-book-title]').textContent = documentItem.title;
-        if (errorBox) errorBox.hidden = true;
-        page = 1;
-        zoom = 1;
-        renderToken++;
-        if (pdf && typeof pdf.destroy === 'function') pdf.destroy();
-        pdf = null;
-        try {
-            pdf = await loadPdf(documentItem.url);
-            await paint();
-        } catch (error) {
-            showError(error);
-        }
-    }
-
-    async function renderCover(documentItem) {
-        if (coverCache.has(documentItem.url)) return coverCache.get(documentItem.url);
-        const task = (async () => {
-            const coverPdf = await loadPdf(documentItem.url);
-            try {
-                const firstPage = await coverPdf.getPage(1);
-                const viewport = firstPage.getViewport({ scale: 0.42 });
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.ceil(viewport.width);
-                canvas.height = Math.ceil(viewport.height);
-                await firstPage.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                return canvas;
-            } finally {
-                if (typeof coverPdf.destroy === 'function') await coverPdf.destroy();
-            }
-        })();
-        coverCache.set(documentItem.url, task);
-        try {
-            const canvas = await task;
-            coverCache.set(documentItem.url, canvas);
-            return canvas;
-        } catch (error) {
-            coverCache.delete(documentItem.url);
-            throw error;
-        }
-    }
-
-    function renderCards() {
-        const cards = Array.from(grid.querySelectorAll('[data-pdf-card]'));
-        cards.forEach((card, index) => {
-            const documentItem = docs[index];
-            if (!documentItem) return;
-            const button = card.querySelector('[data-open-book]');
-            if (!button) return;
-            button.addEventListener('click', () => openBook(documentItem));
-            renderCover(documentItem).then((canvas) => {
-                if (button.isConnected) button.replaceChildren(canvas);
-            }).catch((error) => {
-                if (button.isConnected) {
-                    const placeholder = document.createElement('span');
-                    placeholder.className = 'uafb-cover-placeholder';
-                    placeholder.textContent = message('pdfLabel', 'PDF');
-                    button.replaceChildren(placeholder);
-                }
-                console.warn('UA FlipBook cover unavailable:', error);
-            });
-        });
-    }
-
-
-    viewer.querySelector('[data-close]').addEventListener('click', closeViewer);
-    viewer.querySelector('[data-prev]').addEventListener('click', () => turn(-1));
-    viewer.querySelector('[data-next]').addEventListener('click', () => turn(1));
-    viewer.querySelector('[data-zoom-in]').addEventListener('click', () => {
-        zoom = Math.min(2, zoom + 0.15);
-        paint();
-    });
-    viewer.querySelector('[data-zoom-out]').addEventListener('click', () => {
-        zoom = Math.max(0.5, zoom - 0.15);
-        paint();
-    });
-    viewer.querySelector('[data-fullscreen]').addEventListener('click', () => viewer.requestFullscreen?.());
-    viewer.querySelector('[data-page-range]').addEventListener('input', (event) => {
-        page = Number(event.target.value);
-        paint();
-    });
-
-    mobile.addEventListener?.('change', () => {
-        if (pdf) {
-            page = Math.max(1, Math.min(pdf.numPages, page));
-            paint();
-        }
-    });
-
-    viewer.addEventListener('touchstart', (event) => {
-        touchStart = event.changedTouches[0].screenX;
-    }, { passive: true });
-    viewer.addEventListener('touchend', (event) => {
-        if (touchStart === null) return;
-        const distance = event.changedTouches[0].screenX - touchStart;
-        if (Math.abs(distance) > 40) turn(distance < 0 ? 1 : -1);
-        touchStart = null;
-    }, { passive: true });
-    viewer.addEventListener('mousedown', (event) => {
-        if (!event.target.closest('button,input')) mouseStart = event.clientX;
-    });
-    viewer.addEventListener('mouseup', (event) => {
-        if (mouseStart === null) return;
-        const distance = event.clientX - mouseStart;
-        if (Math.abs(distance) > 40) turn(distance < 0 ? 1 : -1);
-        mouseStart = null;
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (viewer.hidden) return;
-        if (event.key === 'Escape') closeViewer();
-        if (event.key === 'ArrowRight') turn(1);
-        if (event.key === 'ArrowLeft') turn(-1);
-    });
-
-    renderCards();
+'use strict';
+const root=document.querySelector('[data-uaflipbook]');if(!root)return;
+const docs=JSON.parse(root.querySelector('[data-pdfs]')?.textContent||'[]');
+const grid=root.querySelector('[data-grid]'),viewer=root.querySelector('[data-viewer]');
+const host=viewer.querySelector('[data-book-host]'),errorBox=viewer.querySelector('[data-viewer-error]');
+const loading=viewer.querySelector('[data-book-loading]'),range=viewer.querySelector('[data-page-range]');
+const pageLabel=viewer.querySelector('[data-page-label]'),pageCount=viewer.querySelector('[data-page-count]');
+let pdf=null,pageFlip=null,currentDoc=null,zoom=1,renderToken=0,pdfLib=null,flipLib=null;
+const label=(key,fallback)=>root.dataset[key]||fallback;
+const pdfLibrary=()=>pdfLib||=import('../vendor/pdfjs/pdf.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.mjs',import.meta.url).href;return m;});
+const pageFlipLibrary=()=>flipLib||=new Promise((resolve,reject)=>{
+ if(window.St?.PageFlip)return resolve(window.St.PageFlip);
+ const script=document.createElement('script');script.src=new URL('../vendor/pageflip/page-flip.browser.min.js',import.meta.url).href;script.async=true;
+ script.onload=()=>window.St?.PageFlip?resolve(window.St.PageFlip):reject(new Error('PageFlip engine unavailable'));
+ script.onerror=()=>reject(new Error('PageFlip engine failed to load'));document.head.append(script);
+});
+const loadPdf=async url=>(await pdfLibrary()).getDocument({url,isEvalSupported:false}).promise;
+function showError(error){errorBox.textContent=label('pdfError','Не вдалося відкрити PDF. Спробуйте завантажити файл.');errorBox.hidden=false;console.error('UA FlipBook:',error);}
+function setPage(index){if(!pageFlip||!pdf)return;const n=Math.max(0,Math.min(pdf.numPages-1,Number(index)||0));pageLabel.textContent=(n+1)+' / '+pdf.numPages;pageCount.textContent=pdf.numPages+' '+label('pagesLabel','сторінок');range.max=String(pdf.numPages);range.value=String(n+1);viewer.querySelector('[data-prev]').disabled=n<=0;viewer.querySelector('[data-next]').disabled=n>=pdf.numPages-1;}
+function destroyReader(){renderToken++;if(pageFlip){try{pageFlip.destroy();}catch(e){console.warn(e);}pageFlip=null;}if(pdf?.destroy){try{pdf.destroy();}catch(e){console.warn(e);}}pdf=null;host.replaceChildren();host.style.transform='';zoom=1;}
+function closeViewer(){destroyReader();viewer.hidden=true;document.body.classList.remove('uafb-lock');currentDoc=null;}
+async function renderBook(item,token){
+ const PageFlip=await pageFlipLibrary(),loaded=await loadPdf(item.url);if(token!==renderToken){await loaded.destroy();return;}pdf=loaded;
+ const fragment=document.createDocumentFragment();let width=420,height=594;
+ for(let n=1;n<=pdf.numPages;n++){
+  if(token!==renderToken)return;
+  const page=await pdf.getPage(n),base=page.getViewport({scale:1});
+  if(n===1){height=650;width=Math.max(280,Math.min(500,Math.round(height*base.width/base.height)));}
+  const viewport=page.getViewport({scale:Math.min(1.1,470/base.width,650/base.height)});
+  const el=document.createElement('div');el.className='uafb-book-page';if(n===1||n===pdf.numPages)el.dataset.density='hard';
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.setAttribute('aria-label',label('pageLabel','Сторінка')+' '+n);el.append(canvas);fragment.append(el);
+  await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,background:'#fff'}).promise;page.cleanup();
+  if(n%8===0){loading.textContent=label('loadingLabel','Підготовка книги…')+' '+n+' / '+pdf.numPages;await new Promise(requestAnimationFrame);}
+ }
+ if(token!==renderToken)return;host.replaceChildren(fragment);
+ pageFlip=new PageFlip(host,{width,height,size:'stretch',minWidth:260,maxWidth:520,minHeight:360,maxHeight:720,drawShadow:true,flippingTime:850,usePortrait:true,startPage:0,autoSize:true,maxShadowOpacity:.48,showCover:true,mobileScrollSupport:false,swipeDistance:24,clickEventForward:true,useMouseEvents:true});
+ pageFlip.on('flip',e=>setPage(e.data));pageFlip.loadFromHTML(Array.from(host.children));loading.hidden=true;setPage(0);requestAnimationFrame(()=>pageFlip&&setPage(pageFlip.getCurrentPageIndex()));
+}
+async function openBook(item){
+ currentDoc=item;viewer.hidden=false;document.body.classList.add('uafb-lock');viewer.querySelector('[data-book-title]').textContent=item.title;
+ const download=viewer.querySelector('[data-download-pdf]');download.href=item.url;download.setAttribute('download',(item.path||item.title||'book.pdf').split('/').pop());download.hidden=false;
+ errorBox.hidden=true;loading.hidden=false;loading.textContent=label('loadingLabel','Підготовка книги…');pageLabel.textContent='—';pageCount.textContent='';range.value='1';
+ destroyReader();const token=++renderToken;try{await renderBook(item,token);}catch(e){if(token===renderToken){loading.hidden=true;showError(e);}}
+}
+const coverCache=new Map();
+async function renderCover(item){
+ const p=Math.max(1,Number(item.coverPage||1)),key=item.url+'#'+p;if(coverCache.has(key))return coverCache.get(key);
+ const task=(async()=>{const cover=await loadPdf(item.url);try{const page=await cover.getPage(Math.min(p,cover.numPages)),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(1,320/base.width,420/base.height)}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,background:'#fff'}).promise;return canvas;}finally{await cover.destroy();}})();
+ coverCache.set(key,task);try{const canvas=await task;coverCache.set(key,canvas);return canvas;}catch(e){coverCache.delete(key);throw e;}
+}
+Array.from(grid.querySelectorAll('[data-pdf-card]')).forEach((card,i)=>{const item=docs[i],button=card.querySelector('[data-open-book]');if(!item||!button)return;button.addEventListener('click',()=>openBook(item));renderCover(item).then(canvas=>{if(button.isConnected)button.replaceChildren(canvas);}).catch(e=>{if(button.isConnected){const p=document.createElement('span');p.className='uafb-cover-placeholder';p.textContent=label('pdfLabel','PDF');button.replaceChildren(p);}console.warn('Cover preview:',e);});});
+viewer.querySelector('[data-close]').addEventListener('click',closeViewer);
+viewer.querySelector('[data-prev]').addEventListener('click',()=>pageFlip?.flipPrev('bottom'));
+viewer.querySelector('[data-next]').addEventListener('click',()=>pageFlip?.flipNext('bottom'));
+viewer.querySelector('[data-zoom-in]').addEventListener('click',()=>{zoom=Math.min(1.4,zoom+.1);host.style.transform='scale('+zoom+')';});
+viewer.querySelector('[data-zoom-out]').addEventListener('click',()=>{zoom=Math.max(.7,zoom-.1);host.style.transform='scale('+zoom+')';});
+viewer.querySelector('[data-fullscreen]').addEventListener('click',()=>document.fullscreenElement?document.exitFullscreen?.():viewer.requestFullscreen?.());
+range.addEventListener('change',()=>pageFlip?.turnToPage(Math.max(0,Number(range.value)-1)));
+document.addEventListener('keydown',e=>{if(viewer.hidden)return;if(e.key==='Escape'&&!document.fullscreenElement)closeViewer();if(e.key==='ArrowRight')pageFlip?.flipNext('bottom');if(e.key==='ArrowLeft')pageFlip?.flipPrev('bottom');});
+viewer.querySelector('[data-download-pdf]').addEventListener('click',e=>{if(!currentDoc?.url)e.preventDefault();});
 })();
