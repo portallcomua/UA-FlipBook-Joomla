@@ -14,7 +14,7 @@ class HtmlView extends BaseHtmlView
     public string $checkoutUrl = '';
     public string $privatUrl = '';
     public string $price = '';
-    public string $version = '1.3.0';
+    public string $version = '1.3.1';
     public ?object $editItem = null;
     public array $availableFiles = [];
     public int $pdfCount = 0;
