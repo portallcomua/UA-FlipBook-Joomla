@@ -408,15 +408,19 @@ class DisplayController extends BaseController
             $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_CSV_UPLOAD_ERROR'), 'error');
             $this->setRedirect('index.php?option=com_uaflipbook'); return;
         }
-        $header = fgetcsv($handle, 0, ',', '"', '');
-        if (isset($header[0])) $header[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $header[0]);
+        // Accept comma and semicolon delimiters (localized Excel commonly uses semicolons).
+        $sample = (string) fgets($handle);
+        rewind($handle);
+        $delimiter = substr_count($sample, ';') > substr_count($sample, ',') ? ';' : ',';
+        $header = fgetcsv($handle, 0, $delimiter, '"', '');
+        if (isset($header[0])) $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
         if (!$header || !in_array('file_id', $header, true) || !in_array('catalog_action', $header, true) || !in_array('file_path', $header, true)) {
             fclose($handle);
             $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_CSV_FORMAT_ERROR'), 'error');
             $this->setRedirect('index.php?option=com_uaflipbook'); return;
         }
         $rows = [];
-        while (($values = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+        while (($values = fgetcsv($handle, 0, $delimiter, '"', '')) !== false) {
             if (count($values) === 1 && trim((string) $values[0]) === '') continue;
             $row = [];
             foreach ($header as $i => $key) $row[trim((string) $key)] = (string) ($values[$i] ?? '');
