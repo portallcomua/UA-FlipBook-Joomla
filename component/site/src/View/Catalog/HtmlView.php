@@ -24,13 +24,18 @@ class HtmlView extends BaseHtmlView
   $add=static function(string $path)use(&$found,$root,$titles,$coverFile,$coverPage):void{
    $path=ltrim(str_replace('\\','/',$path),'/');if(!$path||str_contains($path,'..')||strtolower(pathinfo($path,PATHINFO_EXTENSION))!=='pdf')return;
    $real=realpath(JPATH_ROOT.'/'.$path);if(!$real||!$root||!str_starts_with($real,$root.DIRECTORY_SEPARATOR)||!is_file($real)||!is_readable($real))return;
-   $found[$path]=['path'=>$path,'url'=>rtrim(Uri::root(),'/').'/'.implode('/',array_map('rawurlencode',explode('/',$path))),'title'=>trim((string)($titles[$path]??''))!==''?trim((string)$titles[$path]):pathinfo($path,PATHINFO_FILENAME),'size'=>(int)filesize($real),'coverPage'=>$path===$coverFile?$coverPage:1];
+   $found[$path]=['path'=>$path,'url'=>rtrim(Uri::root(false),'/').'/'.implode('/',array_map('rawurlencode',explode('/',$path))),'title'=>trim((string)($titles[$path]??''))!==''?trim((string)$titles[$path]):pathinfo($path,PATHINFO_FILENAME),'size'=>(int)filesize($real),'coverPage'=>$path===$coverFile?$coverPage:1];
   };
+  // The selected cover PDF must be opened first after a visitor clicks a catalogue.
+  if($coverFile!=='')$add($coverFile);
   foreach($files as $file)$add((string)$file);
   foreach($folders as $folder){$folder=trim(str_replace('\\','/',(string)$folder),'/');$base=realpath(JPATH_ROOT.'/'.$folder);if(!$base||!$root||!str_starts_with($base,$root.DIRECTORY_SEPARATOR)||!is_dir($base))continue;
    try{$it=new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base,\FilesystemIterator::SKIP_DOTS));foreach($it as $entry)if($entry->isFile()&&strtolower($entry->getExtension())==='pdf')$add(str_replace(JPATH_ROOT.DIRECTORY_SEPARATOR,'',$entry->getPathname()));}catch(\Throwable $e){}
   }
-  ksort($found,SORT_NATURAL|SORT_FLAG_CASE);$this->pdfs=array_values($found);
+  if($coverFile!==''&&isset($found[$coverFile])){
+   $primary=$found[$coverFile];unset($found[$coverFile]);uksort($found,'strnatcasecmp');$found=[$coverFile=>$primary]+$found;
+  }else{uksort($found,'strnatcasecmp');}
+  $this->pdfs=array_values($found);
   $license=\UAServer\Component\UAFlipBook\Administrator\Model\License::status();if(empty($license['valid']))$this->pdfs=array_slice($this->pdfs,0,10);
   $this->bannerHtml=\UAServer\Component\UAFlipBook\Administrator\Model\Project::bannerHtml();$this->allProjectsUrl=\UAServer\Component\UAFlipBook\Administrator\Model\Project::allProjectsUrl();
   parent::display($tpl);
