@@ -304,11 +304,9 @@ class DisplayController extends BaseController
         $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->order('id ASC'));
         $catalogs = (array) $db->loadObjectList();
         $app = Factory::getApplication();
-        $app->setHeader('Content-Type', 'text/csv; charset=utf-8', true);
-        $app->setHeader('Content-Disposition', 'attachment; filename="ua-flipbook-catalogs.csv"', true);
-        $app->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate', true);
-        echo "\xEF\xBB\xBF";
-        $out = fopen('php://output', 'wb');
+        $out = fopen('php://temp', 'w+b');
+        if (!$out) throw new \\RuntimeException('Cannot create CSV export stream.');
+        fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, ['file_id','catalog_id','catalog_action','catalog_title','catalog_description','catalog_published','file_path','file_url','pdf_title','file_published','preview_page','columns_count','display_mode','cover_file']);
         $base = rtrim(\Joomla\CMS\Uri\Uri::root(false), '/') . '/';
         $base = preg_replace('#/administrator/?$#i', '/', $base);
@@ -375,8 +373,23 @@ class DisplayController extends BaseController
         foreach ($emptyCatalogs as $catalog) {
             fputcsv($out, ['', (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), '', '', '', 0, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
         }
+        rewind($out);
+        $csv = stream_get_contents($out);
         fclose($out);
-        $app->close();
+        if (!is_string($csv)) throw new \\RuntimeException('Cannot read CSV export stream.');
+        // Bypass Joomla's HTML document renderer: this endpoint must return only CSV bytes.
+        while (ob_get_level() > 0) { ob_end_clean(); }
+        if (!headers_sent()) {
+            header_remove('Content-Type');
+            header('Content-Type: text/csv; charset=UTF-8');
+            header('Content-Disposition: attachment; filename="ua-flipbook-catalogs.csv"');
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
+            header('X-Content-Type-Options: nosniff');
+            header('Content-Length: ' . strlen($csv));
+        }
+        echo $csv;
+        exit;
     }
 
     public function importCsv(): void
