@@ -201,7 +201,8 @@ class com_uaflipbookInstallerScript
                 $db->setQuery($query);
                 $extensionId = (int) $db->loadResult();
 
-                $installer = Installer::getInstance();
+                $installer = new Installer();
+                $installer->setDatabase($db);
                 $installed = $extensionId
                     ? $installer->update($package['dir'])
                     : $installer->install($package['dir']);
