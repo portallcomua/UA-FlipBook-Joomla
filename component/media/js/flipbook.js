@@ -95,7 +95,7 @@ viewer.querySelector('[data-next]').addEventListener('click',()=>pageFlip?pageFl
 viewer.querySelector('[data-zoom-in]').addEventListener('click',()=>{zoom=Math.min(1.4,zoom+.1);host.style.transform='scale('+zoom+')';});
 viewer.querySelector('[data-zoom-out]').addEventListener('click',()=>{zoom=Math.max(.7,zoom-.1);host.style.transform='scale('+zoom+')';});
 viewer.querySelector('[data-fullscreen]').addEventListener('click',()=>document.fullscreenElement?document.exitFullscreen?.():viewer.requestFullscreen?.());
-range.addEventListener('change',()=>{const n=Math.max(0,Number(range.value)-1);if(pageFlip)pageFlip.turnToPage(n);else setPage(n);});
+range.addEventListener('input',()=>{const n=Math.max(0,Number(range.value)-1);if(pageFlip)pageFlip.turnToPage(n);else setPage(n);});
 document.addEventListener('keydown',e=>{if(viewer.hidden)return;if(e.key==='Escape'&&!document.fullscreenElement)closeViewer();if(e.key==='ArrowRight')pageFlip?pageFlip.flipNext('bottom'):setPage(fallbackIndex+1);if(e.key==='ArrowLeft')pageFlip?pageFlip.flipPrev('bottom'):setPage(fallbackIndex-1);});
 viewer.querySelector('[data-download-pdf]').addEventListener('click',e=>{if(!currentDoc?.url)e.preventDefault();});
 if(root.dataset.autoOpen==='1'&&docs[0])requestAnimationFrame(()=>openBook(docs[0]));
