@@ -362,7 +362,7 @@ class DisplayController extends BaseController
         }
         $allFiles = []; $root = realpath(JPATH_ROOT);
         if ($root) {
-            $excluded = ['administrator','cache','tmp','logs','.git','vendor','libraries','components','modules','plugins','templates','media','language','cli','layouts'];
+            $excluded = ['administrator','cache','tmp','logs','.git','vendor'];
             try {
                 $directory = new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS);
                 $filter = new \RecursiveCallbackFilterIterator($directory, static function ($current) use ($root, $excluded): bool {
