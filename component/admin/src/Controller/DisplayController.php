@@ -305,7 +305,7 @@ class DisplayController extends BaseController
         $catalogs = (array) $db->loadObjectList();
         $app = Factory::getApplication();
         $out = fopen('php://temp', 'w+b');
-        if (!$out) throw new \\RuntimeException('Cannot create CSV export stream.');
+        if (!$out) throw new \RuntimeException('Cannot create CSV export stream.');
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, ['file_id','catalog_id','catalog_action','catalog_title','catalog_description','catalog_published','file_path','file_url','pdf_title','file_published','preview_page','columns_count','display_mode','cover_file']);
         $base = rtrim(\Joomla\CMS\Uri\Uri::root(false), '/') . '/';
@@ -376,7 +376,7 @@ class DisplayController extends BaseController
         rewind($out);
         $csv = stream_get_contents($out);
         fclose($out);
-        if (!is_string($csv)) throw new \\RuntimeException('Cannot read CSV export stream.');
+        if (!is_string($csv)) throw new \RuntimeException('Cannot read CSV export stream.');
         // Bypass Joomla's HTML document renderer: this endpoint must return only CSV bytes.
         while (ob_get_level() > 0) { ob_end_clean(); }
         if (!headers_sent()) {
