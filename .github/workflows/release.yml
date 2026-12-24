@@ -146,6 +146,27 @@ jobs:
           if (!is_file('component/site/tmpl/catalog/default.xml') || !is_file('component/site/tmpl/catalogs/default.xml')) {
               throw new RuntimeException('Native Joomla menu item layout metadata is missing.');
           }
+
+          $csvController = file_get_contents('component/admin/src/Controller/DisplayController.php');
+          $csvTemplate = file_get_contents('component/admin/tmpl/dashboard/default.php');
+          $catalogList = file_get_contents('component/site/src/View/Catalogs/HtmlView.php');
+          $publicCatalog = file_get_contents('component/site/src/View/Catalog/HtmlView.php');
+          if (!str_contains($csvController, 'function exportCsv') || !str_contains($csvController, 'function importCsv')
+              || !str_contains($csvTemplate, 'task=display.exportCsv') || !str_contains($csvTemplate, 'task=display.importCsv')) {
+              throw new RuntimeException('CSV import/export controls or controller actions are missing.');
+          }
+          if (!str_contains($csvController, 'catalog_action') || !str_contains($csvController, 'catalog_published')
+              || !str_contains($csvController, 'file_published') || !str_contains($csvController, 'file_url')) {
+              throw new RuntimeException('CSV schema must include catalog actions, publication state, PDF state and URL.');
+          }
+          if (!str_contains($installerScript, "'published' =>") || !str_contains($catalogList, "'published' =>")
+              || !str_contains($catalogList, 'published ?? 1') || !str_contains($publicCatalog, 'catalog->published')) {
+              throw new RuntimeException('Catalog publication migration and public visibility checks are required.');
+          }
+          if (!str_contains($readerSource, 'disableRange:true') || !str_contains($readerSource, 'uafb-simple-reader')
+              || !str_contains($readerSource, 'response.arrayBuffer()')) {
+              throw new RuntimeException('PDF viewer must include a non-range loading fallback and a page viewer fallback.');
+          }
           echo "Update feed validated for component and plugin $version." . PHP_EOL;
           PHP
       - name: Bundle local PDF.js
