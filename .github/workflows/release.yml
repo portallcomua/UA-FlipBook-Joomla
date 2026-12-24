@@ -96,7 +96,7 @@ jobs:
           if (str_contains($adminController, "client_id') . '=1'") || str_contains($dashboardView, "client_id') . ' = 1'")) {
               throw new RuntimeException('Component extension lookups must use client_id 0.');
           }
-          if (!str_contains($installerScript, "quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1'") || !str_contains($catalogView, "1 AS preview_page") || !str_contains($catalogView, "ALTER TABLE")) {
+          if (!str_contains($installerScript, "quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1'") || !str_contains($catalogView, "'1 AS ' . $db->quoteName('preview_page')") || !str_contains($catalogView, "ALTER TABLE")) {
               throw new RuntimeException('Catalog preview_page migration and frontend fallback are required.');
           }
           if (!str_contains($installerScript, "quoteName('client_id') . ' = 0'") || !str_contains($installerScript, "quoteName('client_id') . ' = 1'")) {
