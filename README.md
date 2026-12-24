@@ -15,3 +15,16 @@ The component package automatically installs and enables the **Smart Search - UA
 PDF cards are rendered in server HTML with direct links to the original PDF files. Google can index public PDF files natively when the server serves them as `application/pdf` and robots rules do not block crawling. The component does not guarantee indexing or ranking by Google.
 
 Each catalogue supports custom display titles for PDFs, a chosen cover PDF and cover page, 2–6 columns, and Cards / Magazine / List layouts. The frontend does not add a separate search box; document search is handled by Joomla Smart Search.
+
+
+## CSV import and export (v1.2.7)
+
+From the component dashboard, export the current catalog assignments to CSV. The file includes:
+- `file_id`: stable row identifier (keep it when editing the path);
+- `catalog_id`: existing catalog ID; leave empty for a new catalog;
+- `catalog_action`: `create`, `update`, or `none`;
+- `catalog_title`, `catalog_description`, `catalog_published` (0 keeps a catalog unpublished);
+- `file_path` (relative to Joomla root), `file_url` (reference URL), `pdf_title`, `file_published`;
+- preview and display settings.
+
+Import verifies that each local path points to a readable PDF inside the Joomla root. A row with `file_published=0` is not assigned. Removing a PDF row from an edited catalog removes only its catalog assignment; it never deletes the physical PDF. A catalog with `catalog_action=none` keeps its catalog settings while its PDF assignments can be edited.
