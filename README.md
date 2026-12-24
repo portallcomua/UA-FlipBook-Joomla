@@ -32,3 +32,7 @@ For an unassigned PDF, fill in `catalog_title`, keep `catalog_action=create`, an
 ### Release validation
 
 The 1.2.7 build validates the PDF viewer fallback and CSV catalog import/export before packaging.
+
+### CSV export response fix (1.2.8)
+
+The CSV download is emitted as a raw attachment after clearing Joomla output buffers, bypassing the HTML document renderer. The release validation checks this response path.
