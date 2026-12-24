@@ -17,44 +17,81 @@ class HtmlView extends BaseHtmlView
     public string $bannerHtml = '';
     public string $allProjectsUrl = 'https://uaserver.pp.ua/';
 
-    public function display($tpl = null): void
+    /**
+     * Bring old catalog tables forward without ever querying a missing column.
+     * A restricted DB user must not turn the public catalog into a fatal error.
+     */
+    private function ensureCatalogColumns($db, string $tableName): array
     {
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        // Older installations may retain the pre-preview_page schema after an update.
-        // Repair it before querying, and use a safe default if ALTER is unavailable.
-        $tableName = $db->getPrefix() . 'uaflipbook_catalogs';
+        $table = $db->quoteName($tableName);
+        $migrations = [
+            'preview_page' => $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1',
+            'pdf_titles' => $db->quoteName('pdf_titles') . ' mediumtext NULL',
+            'columns_count' => $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3',
+            'display_mode' => $db->quoteName('display_mode') . " varchar(20) NOT NULL DEFAULT 'grid'",
+            'cover_file' => $db->quoteName('cover_file') . ' varchar(500) NULL',
+        ];
         $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
-        if (!isset($columns['preview_page'])) {
+        foreach ($migrations as $name => $definition) {
+            if (isset($columns[$name])) {
+                continue;
+            }
             try {
-                $db->setQuery(
-                    'ALTER TABLE ' . $db->quoteName($tableName)
-                    . ' ADD ' . $db->quoteName('preview_page')
-                    . ' int unsigned NOT NULL DEFAULT 1'
-                )->execute();
+                $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $definition)->execute();
             } catch (\Throwable $e) {
-                // A concurrent request or restricted database user may prevent the repair.
+                // Continue with a safe SELECT alias below; the frontend must remain available.
             }
             $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
         }
-        $previewColumn = isset($columns['preview_page']) ? 'preview_page' : '1 AS preview_page';
+        return $columns;
+    }
+
+    public function display($tpl = null): void
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $tableName = $db->getPrefix() . 'uaflipbook_catalogs';
+        $columns = $this->ensureCatalogColumns($db, $tableName);
+
+        // Select real columns only. Missing legacy columns receive harmless defaults.
+        $fields = ['id', 'title', 'description', 'created', 'folders', 'files'];
+        $defaults = [
+            'pdf_titles' => 'NULL',
+            'columns_count' => '3',
+            'display_mode' => "'grid'",
+            'cover_file' => 'NULL',
+            'preview_page' => '1',
+        ];
+        foreach ($defaults as $name => $fallback) {
+            $fields[] = isset($columns[$name])
+                ? $db->quoteName($name)
+                : $fallback . ' AS ' . $db->quoteName($name);
+        }
+
         $db->setQuery(
             $db->getQuery(true)
-                ->select('id,title,description,created,folders,files,pdf_titles,columns_count,display_mode,cover_file,' . $previewColumn)
-                ->from('#__uaflipbook_catalogs')
-                ->order('title ASC')
+                ->select($fields)
+                ->from($db->quoteName($tableName))
+                ->order($db->quoteName('title') . ' ASC')
         );
         $this->items = (array) $db->loadObjectList();
         $root = realpath(JPATH_ROOT);
+
         foreach ($this->items as $item) {
             $item->preview_url = '';
-            $candidates = json_decode((string) $item->files, true) ?: [];
-            if (!empty($item->cover_file)) array_unshift($candidates, (string) $item->cover_file);
+            $candidates = json_decode((string) ($item->files ?? ''), true) ?: [];
+            if (!empty($item->cover_file)) {
+                array_unshift($candidates, (string) $item->cover_file);
+            }
             $item->columns_count = max(2, min(6, (int) ($item->columns_count ?? 3)));
-            $item->display_mode = in_array(($item->display_mode ?? 'grid'), ['grid', 'list', 'magazine'], true) ? $item->display_mode : 'grid';
-            $folders = json_decode((string) $item->folders, true) ?: [];
+            $item->display_mode = in_array(($item->display_mode ?? 'grid'), ['grid', 'list', 'magazine'], true)
+                ? $item->display_mode : 'grid';
+            $folders = json_decode((string) ($item->folders ?? ''), true) ?: [];
+
             foreach ($folders as $folder) {
                 $base = realpath(JPATH_ROOT . '/' . trim(str_replace('\\', '/', (string) $folder), '/'));
-                if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) continue;
+                if (!$base || !$root || !str_starts_with($base, $root . DIRECTORY_SEPARATOR) || !is_dir($base)) {
+                    continue;
+                }
                 try {
                     $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
                     foreach ($iterator as $entry) {
@@ -63,11 +100,16 @@ class HtmlView extends BaseHtmlView
                             break;
                         }
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                    // An inaccessible folder must not break other catalog cards.
+                }
             }
+
             foreach ($candidates as $candidate) {
                 $candidate = ltrim(str_replace('\\', '/', (string) $candidate), '/');
-                if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') continue;
+                if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') {
+                    continue;
+                }
                 $real = realpath(JPATH_ROOT . '/' . $candidate);
                 if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && is_file($real) && is_readable($real)) {
                     $item->preview_url = rtrim(Uri::root(), '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $candidate)));
@@ -77,7 +119,9 @@ class HtmlView extends BaseHtmlView
             $item->preview_page = max(1, (int) ($item->preview_page ?? 1));
         }
 
-        if (!empty($this->items[0]->columns_count)) $this->columnsCount = max(2, min(6, (int) $this->items[0]->columns_count));
+        if (!empty($this->items[0]->columns_count)) {
+            $this->columnsCount = max(2, min(6, (int) $this->items[0]->columns_count));
+        }
         $this->bannerHtml = \UAServer\Component\UAFlipBook\Administrator\Model\Project::bannerHtml();
         $this->allProjectsUrl = \UAServer\Component\UAFlipBook\Administrator\Model\Project::allProjectsUrl();
         parent::display($tpl);
