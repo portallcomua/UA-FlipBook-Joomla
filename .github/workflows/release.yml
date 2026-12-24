@@ -42,8 +42,8 @@ jobs:
           $feed = simplexml_load_file('updates.xml');
           $json = json_decode(file_get_contents('version.json'), true, 512, JSON_THROW_ON_ERROR);
           $finder = simplexml_load_file('plugin-finder/uaflipbooksearch.xml');
-          if (!$component || !$plugin || !$finder || !$feed || count($feed->update) !== 3) {
-              throw new RuntimeException('Missing component/plugin manifests or two update-feed entries.');
+          if (!$component || !$plugin || !$finder || !$feed || count($feed->update) !== 1) {
+              throw new RuntimeException('Missing component/plugin manifests or the single component update-feed entry.');
           }
           $version = (string) $component->version;
           if (!isset($component->files) || (string) $component->files['folder'] !== 'site' || isset($component->site)) {
@@ -84,7 +84,7 @@ jobs:
               throw new RuntimeException('version.json package URL does not match the component release.');
           }
           $feedXml = file_get_contents('updates.xml');
-          if (substr_count($feedXml, '</infourl>') !== 3 || str_contains($feedXml, '</infour>')) {
+          if (substr_count($feedXml, '</infourl>') !== 1 || str_contains($feedXml, '</infour>')) {
               throw new RuntimeException('Update feed contains invalid infourl closing tags.');
           }
           $adminController = file_get_contents('component/admin/src/Controller/DisplayController.php');
@@ -128,6 +128,9 @@ jobs:
           }
           if (!str_contains($readerTemplate, 'data-download-pdf') || !str_contains($readerTemplate, 'data-book-host')) {
               throw new RuntimeException('The reader must include the book stage and original PDF download control.');
+          }
+          if (!str_contains($installerScript, 'installBundledPlugins') || !str_contains($installerScript, 'InstallerHelper::unpack') || !str_contains($installerScript, 'plg_content_uaflipbook.zip') || !str_contains($installerScript, 'plg_finder_uaflipbooksearch.zip')) {
+              throw new RuntimeException('Component installer must install and update both bundled companion plugins.');
           }
           if (!str_contains($installerScript, "quote('finder')") || !str_contains($installerScript, "quote('content')") || !str_contains($installerScript, "quote('uaflipbooksearch')") || !str_contains($installerScript, "Розумний пошук") || !str_contains($installerScript, "com_search")) {
               throw new RuntimeException('Installer must configure Smart Search and remove legacy Search menu.');
@@ -189,6 +192,15 @@ jobs:
           (cd build/plg_finder_uaflipbooksearch && zip -qr "../../plg_finder_uaflipbooksearch-$VERSION.zip" .)
           unzip -t "plg_finder_uaflipbooksearch-$VERSION.zip"
           test -f build/plg_finder_uaflipbooksearch/uaflipbooksearch.xml
+          # Embed both companion extension packages in the component archive.
+          mkdir -p build/com_uaflipbook/admin/packages
+          cp "plg_content_uaflipbook-$VERSION.zip" build/com_uaflipbook/admin/packages/plg_content_uaflipbook.zip
+          cp "plg_finder_uaflipbooksearch-$VERSION.zip" build/com_uaflipbook/admin/packages/plg_finder_uaflipbooksearch.zip
+          rm -f "UA-FlipBook-Joomla-$VERSION.zip"
+          (cd build/com_uaflipbook && zip -qr "../../UA-FlipBook-Joomla-$VERSION.zip" .)
+          unzip -t "UA-FlipBook-Joomla-$VERSION.zip"
+          unzip -l "UA-FlipBook-Joomla-$VERSION.zip" | grep -q "admin/packages/plg_content_uaflipbook.zip"
+          unzip -l "UA-FlipBook-Joomla-$VERSION.zip" | grep -q "admin/packages/plg_finder_uaflipbooksearch.zip"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Publish or update GitHub Release
         uses: softprops/action-gh-release@v2
@@ -208,15 +220,13 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.package.outputs.version }}"
           COMPONENT_SHA="$(sha256sum "UA-FlipBook-Joomla-$VERSION.zip" | awk '{print $1}')"
-          PLUGIN_SHA="$(sha256sum "plg_content_uaflipbook-$VERSION.zip" | awk '{print $1}')"
-          FINDER_SHA="$(sha256sum "plg_finder_uaflipbooksearch-$VERSION.zip" | awk '{print $1}')"
-          COMPONENT_SHA="$COMPONENT_SHA" PLUGIN_SHA="$PLUGIN_SHA" FINDER_SHA="$FINDER_SHA" python3 <<'PY'
+          COMPONENT_SHA="$COMPONENT_SHA" python3 <<'PY'
           import os
           import xml.etree.ElementTree as ET
           path = "updates.xml"
           tree = ET.parse(path)
           root = tree.getroot()
-          checksums = {"com_uaflipbook": os.environ["COMPONENT_SHA"], "uaflipbook": os.environ["PLUGIN_SHA"], "uaflipbooksearch": os.environ["FINDER_SHA"]}
+          checksums = {"com_uaflipbook": os.environ["COMPONENT_SHA"]}
           for update in root.findall("update"):
               element = update.findtext("element", "").strip()
               if element in checksums:
