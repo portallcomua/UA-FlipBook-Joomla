@@ -33,8 +33,6 @@ jobs:
           node --check component/media/js/catalog-covers.js
           node --check component/media/js/cover-picker.js
           if grep -R -nE 'pdf\.mjs|pdf\.worker\.mjs' component/media/js; then echo 'Obsolete PDF.js module references remain.'; exit 1; fi
-          node --check component/media/js/cover-picker.js
-          node --check component/media/js/catalog-covers.js
           find . -name '*.xml' -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
             php -r '$x=simplexml_load_file($argv[1]); if (!$x) { fwrite(STDERR, "Invalid XML: ".$argv[1].PHP_EOL); exit(1); }' "$f"
           done
@@ -130,6 +128,9 @@ jobs:
           $readerTemplate = file_get_contents('component/site/tmpl/catalog/default.php');
           if (!str_contains($readerSource, 'St.PageFlip') || !str_contains($readerSource, 'flipNext') || !str_contains($readerSource, 'flipPrev')) {
               throw new RuntimeException('The PDF reader must initialize the realistic page-turn engine.');
+          }
+          if (!str_contains($readerTemplate, 'data-auto-open') || !str_contains($readerSource, "vendor/pdfjs/pdf.js") || str_contains($readerSource, 'pdf.mjs')) {
+              throw new RuntimeException('Catalog detail must auto-open the PDF reader and use the bundled classic PDF.js runtime.');
           }
           if (!str_contains($readerTemplate, 'data-download-pdf') || !str_contains($readerTemplate, 'data-book-host')) {
               throw new RuntimeException('The reader must include the book stage and original PDF download control.');
