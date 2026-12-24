@@ -30,6 +30,7 @@ class HtmlView extends BaseHtmlView
             'columns_count' => $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3',
             'display_mode' => $db->quoteName('display_mode') . " varchar(20) NOT NULL DEFAULT 'grid'",
             'cover_file' => $db->quoteName('cover_file') . ' varchar(500) NULL',
+            'published' => $db->quoteName('published') . ' tinyint(1) NOT NULL DEFAULT 1',
         ];
         $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
         foreach ($migrations as $name => $definition) {
@@ -60,6 +61,7 @@ class HtmlView extends BaseHtmlView
             'display_mode' => "'grid'",
             'cover_file' => 'NULL',
             'preview_page' => '1',
+            'published' => '1',
         ];
         foreach ($defaults as $name => $fallback) {
             $fields[] = isset($columns[$name])
@@ -73,7 +75,7 @@ class HtmlView extends BaseHtmlView
                 ->from($db->quoteName($tableName))
                 ->order($db->quoteName('title') . ' ASC')
         );
-        $this->items = (array) $db->loadObjectList();
+        $this->items = array_values(array_filter((array) $db->loadObjectList(), static fn($item) => (int) ($item->published ?? 1) === 1));
         $root = realpath(JPATH_ROOT);
 
         foreach ($this->items as $item) {
