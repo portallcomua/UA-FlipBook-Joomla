@@ -159,10 +159,10 @@ jobs:
           if (!str_contains($installerScript, 'installBundledPlugins') || !str_contains($installerScript, 'InstallerHelper::unpack') || !str_contains($installerScript, 'plg_content_uaflipbook.zip') || !str_contains($installerScript, 'plg_finder_uaflipbooksearch.zip')) {
               throw new RuntimeException('Component installer must install and update both bundled companion plugins.');
           }
-          if (!str_contains($installerScript, "quote('finder')") || !str_contains($installerScript, "quote('content')") || !str_contains($installerScript, "quote('uaflipbooksearch')") || !str_contains($installerScript, "COM_UAFLIPBOOK_SMART_SEARCH_MENU") || str_contains($installerScript, "com_search") || str_contains($installerScript, "delete((int) $id)")) {
+          if (!str_contains($installerScript, "quote('finder')") || !str_contains($installerScript, "quote('content')") || !str_contains($installerScript, "quote('uaflipbooksearch')") || !str_contains($installerScript, "COM_UAFLIPBOOK_SMART_SEARCH_MENU") || str_contains($installerScript, "com_search") || str_contains($installerScript, 'delete((int) ' . '$id' . ')')) {
               throw new RuntimeException('Installer must preserve existing menu entries and use a localized, optional Smart Search menu label.');
           }
-          if (str_contains($installerScript, "set($db->quoteName('enabled') . ' = 1')")) {
+          if (str_contains($installerScript, "->set(" . '$db->quoteName' . "('enabled') . ' = 1')")) {
               throw new RuntimeException('Installer must not forcibly re-enable administrator-disabled plugins.');
           }
           if (!str_contains($installerScript, "quoteName('pdf_titles')") || !str_contains($installerScript, "quoteName('columns_count')") || !str_contains($installerScript, "quoteName('cover_file')")) {
