@@ -97,7 +97,7 @@ class com_uaflipbookInstallerScript
             $db->setQuery($query, 0, 1);
             $menuId = (int) $db->loadResult();
 
-            $menu = new \\Joomla\\CMS\\Table\\Menu($db);
+            $menu = new \Joomla\\CMS\\Table\\Menu($db);
             if ($menuId && $menu->load($menuId)) {
                 // Update only the translatable label; preserve the administrator's
                 // menu placement, access, publication and other custom settings.
@@ -139,7 +139,7 @@ class com_uaflipbookInstallerScript
             $menu->language = '*';
             $menu->setLocation($parentId, 'last-child');
             $menu->store();
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             // Search menu creation is optional and must not fail an update.
         }
 
