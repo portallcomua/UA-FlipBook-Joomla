@@ -65,21 +65,21 @@ async function renderAround(index,token){
 function destroyReader(){
  renderToken++;if(pageFlip){try{pageFlip.destroy();}catch(e){console.warn(e);}pageFlip=null;}
  if(pdf?.destroy){try{pdf.destroy();}catch(e){console.warn(e);}}
- pdf=null;pages=[];renderJobs.clear();fallbackIndex=0;host.replaceChildren();host.classList.remove('uafb-simple-reader');host.style.transform='';zoom=1;
+ pdf=null;pages=[];renderJobs.clear();fallbackIndex=0;host.replaceChildren();host.classList.remove('uafb-simple-reader');host.style.transform='';host.style.visibility='visible';zoom=1;
 }
 function closeViewer(){destroyReader();viewer.hidden=true;document.body.classList.remove('uafb-lock');currentDoc=null;}
 async function renderBook(item,token){
  const loaded=await loadPdf(item.url);if(token!==renderToken){await loaded.destroy();return;}pdf=loaded;
  const first=await pdf.getPage(1),base=first.getViewport({scale:1});first.cleanup();
- const height=650,width=Math.max(280,Math.min(500,Math.round(height*base.width/base.height)));
+ const height=650,width=Math.max(280,Math.min(500,Math.round(height*base.width/base.height)));host.style.visibility='hidden';
  const fragment=document.createDocumentFragment();pages=[];
- for(let n=0;n<pdf.numPages;n++){const el=document.createElement('div');el.className='uafb-book-page';el.style.width=width+'px';el.style.height=height+'px';el.dataset.pageIndex=String(n);el.hidden=n!==0;if(n===0||n===pdf.numPages-1)el.dataset.density='hard';fragment.append(el);pages.push(el);}
+ for(let n=0;n<pdf.numPages;n++){const el=document.createElement('div');el.className='uafb-book-page';el.style.width=width+'px';el.style.height=height+'px';el.dataset.pageIndex=String(n);el.hidden=false;if(n===0||n===pdf.numPages-1)el.dataset.density='hard';fragment.append(el);pages.push(el);}
  host.replaceChildren(fragment);fallbackIndex=0;await renderAround(0,token);if(token!==renderToken)return;
  try{
   const PageFlip=await pageFlipLibrary();if(token!==renderToken)return;
   pageFlip=new PageFlip(host,{width,height,size:'stretch',minWidth:260,maxWidth:520,minHeight:360,maxHeight:720,drawShadow:true,flippingTime:650,usePortrait:true,startPage:0,autoSize:true,maxShadowOpacity:.42,showCover:true,mobileScrollSupport:false,swipeDistance:24,clickEventForward:true,useMouseEvents:true});
-  pageFlip.on('flip',e=>{setPage(e.data);renderAround(e.data,token).catch(showError);});pageFlip.loadFromHTML(host.querySelectorAll('.uafb-book-page'));
- }catch(engineError){console.warn('UA FlipBook: page-turn engine unavailable; using page viewer.',engineError);if(pageFlip){try{pageFlip.destroy();}catch(e){}pageFlip=null;}host.classList.add('uafb-simple-reader');pages.forEach((el,i)=>{el.hidden=i!==0;});}
+  pageFlip.on('flip',e=>{setPage(e.data);renderAround(e.data,token).catch(showError);});pageFlip.loadFromHTML(host.querySelectorAll('.uafb-book-page'));host.style.visibility='visible';
+ }catch(engineError){console.warn('UA FlipBook: page-turn engine unavailable; using page viewer.',engineError);if(pageFlip){try{pageFlip.destroy();}catch(e){}pageFlip=null;}host.classList.add('uafb-simple-reader');pages.forEach((el,i)=>{el.hidden=i!==0;});host.style.visibility='visible';}
  loading.hidden=true;setPage(0);
 }
 async function openBook(item){
