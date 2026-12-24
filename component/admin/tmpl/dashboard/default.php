@@ -15,22 +15,26 @@ $siteRoot = rtrim(Uri::root(false), '/') . '/';
 $siteRoot = preg_replace('#/administrator/?$#i', '/', $siteRoot);
 $previewPage = max(1, (int) ($edit->preview_page ?? 1));
 $webAssets = $this->getDocument()->getWebAssetManager();
-$webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflipbook/js/cover-picker.js?v=1.3.0', [], ['defer' => true, 'type' => 'module']);
+$assetVersion = (string) @filemtime(JPATH_ROOT . '/media/com_uaflipbook/js/cover-picker.js');
+$webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflipbook/js/cover-picker.js?v=' . ($assetVersion ?: '1'), [], ['defer' => true, 'type' => 'module']);
 ?>
 <div class="container-fluid">
     <h1><?php echo Text::_('COM_UAFLIPBOOK_ADMIN_TITLE'); ?></h1>
 
     <div class="card mb-3">
-        <div class="card-header">CSV — імпорт та експорт каталогів</div>
+        <div class="card-header"><?php echo Text::_('COM_UAFLIPBOOK_CSV_EXPORT'); ?> / <?php echo Text::_('COM_UAFLIPBOOK_CSV_IMPORT'); ?></div>
         <div class="card-body d-flex flex-wrap gap-3 align-items-end">
             <div>
-                <p class="mb-2">Експорт містить ID каталогу, ID PDF, відносний шлях і публічну URL. Видалення рядка прибирає PDF лише з каталогу; сам файл на сайті не видаляється.</p>
-                <a class="btn btn-outline-primary" href="index.php?option=com_uaflipbook&amp;task=display.exportCsv">Експортувати CSV</a>
+                <p class="mb-2"><?php echo Text::_('COM_UAFLIPBOOK_CSV_DESCRIPTION'); ?></p>
+                <form method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.exportCsv'); ?>">
+                    <button class="btn btn-outline-primary" type="submit"><?php echo Text::_('COM_UAFLIPBOOK_CSV_EXPORT'); ?></button>
+                    <?php echo HTMLHelper::_('form.token'); ?>
+                </form>
             </div>
-            <form method="post" enctype="multipart/form-data" action="index.php?option=com_uaflipbook&amp;task=display.importCsv">
-                <label class="form-label" for="uafb-csv-file">Імпорт відредагованого CSV</label>
+            <form method="post" enctype="multipart/form-data" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.importCsv'); ?>">
+                <label class="form-label" for="uafb-csv-file"><?php echo Text::_('COM_UAFLIPBOOK_CSV_IMPORT'); ?></label>
                 <input class="form-control mb-2" id="uafb-csv-file" type="file" name="csv_file" accept=".csv,text/csv" required>
-                <button class="btn btn-primary">Імпортувати CSV</button>
+                <button class="btn btn-primary" type="submit"><?php echo Text::_('COM_UAFLIPBOOK_CSV_IMPORT'); ?></button>
                 <?php echo HTMLHelper::_('form.token'); ?>
             </form>
         </div>
@@ -85,6 +89,11 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                 <input class="form-control mb-2" name="title" required maxlength="190" value="<?php echo htmlspecialchars((string) ($edit->title ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <label><?php echo Text::_('COM_UAFLIPBOOK_DESCRIPTION'); ?></label>
                 <textarea class="form-control mb-2" name="description"><?php echo htmlspecialchars((string) ($edit->description ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                <label class="form-label" for="uafb-published"><?php echo Text::_('COM_UAFLIPBOOK_PUBLISHED'); ?></label>
+                <select id="uafb-published" class="form-select mb-3" name="published">
+                    <option value="1" <?php echo (int) ($edit->published ?? 1) === 1 ? 'selected' : ''; ?>><?php echo Text::_('COM_UAFLIPBOOK_PUBLISHED'); ?></option>
+                    <option value="0" <?php echo (int) ($edit->published ?? 1) === 0 ? 'selected' : ''; ?>><?php echo Text::_('COM_UAFLIPBOOK_UNPUBLISHED'); ?></option>
+                </select>
                 <div class="uafb-admin-settings border rounded p-3 mb-3">
                     <h3 class="h5 mb-3"><?php echo Text::_('COM_UAFLIPBOOK_DISPLAY_SETTINGS'); ?></h3>
                     <div class="row g-3">
@@ -130,7 +139,11 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                     <div class="col-md-4">
                         <div class="border rounded p-2 text-center" style="min-height:180px;background:#f5f5f5">
                             <canvas data-cover-canvas style="max-width:100%;max-height:260px"></canvas>
-                            <div class="small text-muted" data-cover-status><?php echo $this->previewPdfUrl ? Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_HINT') : Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_NO_PDF'); ?></div>
+                            <div class="small text-muted" data-cover-status
+                                 data-loading-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_LOADING'), ENT_QUOTES, 'UTF-8'); ?>"
+                                 data-select-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_SELECT_PDF'), ENT_QUOTES, 'UTF-8'); ?>"
+                                 data-page-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_PAGE_STATUS'), ENT_QUOTES, 'UTF-8'); ?>"
+                                 data-error-label="<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_COVER_RENDER_FAILED'), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $this->previewPdfUrl ? Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_HINT') : Text::_('COM_UAFLIPBOOK_COVER_PREVIEW_NO_PDF'); ?></div>
                         </div>
                     </div>
                 </div>
@@ -252,11 +265,12 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
         <div class="card-header"><?php echo Text::_('COM_UAFLIPBOOK_YOUR_CATALOGS'); ?></div>
         <div class="table-responsive">
             <table class="table">
-                <thead><tr><th><?php echo Text::_('COM_UAFLIPBOOK_TITLE'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_PDF_COUNT'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_CREATED'); ?></th><th></th></tr></thead>
+                <thead><tr><th><?php echo Text::_('COM_UAFLIPBOOK_TITLE'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_PUBLISHED'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_PDF_COUNT'); ?></th><th><?php echo Text::_('COM_UAFLIPBOOK_CREATED'); ?></th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($this->items as $item): ?>
                     <tr>
                         <td><?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo (int) ($item->published ?? 1) === 1 ? Text::_('COM_UAFLIPBOOK_PUBLISHED') : Text::_('COM_UAFLIPBOOK_UNPUBLISHED'); ?></td>
                         <td><?php echo htmlspecialchars(implode(', ', json_decode((string) $item->folders, true) ?: []), ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><?php $itemPdfCount = (int) ($this->pdfCounts[$item->id] ?? count(json_decode((string) $item->files, true) ?: [])); ?><?php if ($pro): ?><?php echo Text::sprintf('COM_UAFLIPBOOK_PDF_USED_PRO', $itemPdfCount); ?><?php else: ?><?php echo Text::sprintf('COM_UAFLIPBOOK_PDF_REMAINING', max(0, 10 - $itemPdfCount), $itemPdfCount); ?><?php endif; ?></td>
                         <td><?php echo htmlspecialchars($item->created, ENT_QUOTES, 'UTF-8'); ?></td>
@@ -266,13 +280,13 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                             <div class="small mt-1"><span><?php echo Text::_('COM_UAFLIPBOOK_EMBED_CODE'); ?>:</span> <code>{uaflipbook id=<?php echo (int) $item->id; ?>}</code> <button type="button" class="btn btn-sm btn-link" onclick="navigator.clipboard.writeText('{uaflipbook id=<?php echo (int) $item->id; ?>}')"><?php echo Text::_('COM_UAFLIPBOOK_COPY_CODE'); ?></button></div>
                             <form class="d-inline" method="post" action="<?php echo Route::_('index.php?option=com_uaflipbook&task=display.delete'); ?>">
                                 <input type="hidden" name="id" value="<?php echo (int) $item->id; ?>">
-                                <button class="btn btn-sm btn-outline-danger"><?php echo Text::_('COM_UAFLIPBOOK_DELETE'); ?></button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="return confirm('<?php echo htmlspecialchars(Text::_('COM_UAFLIPBOOK_CONFIRM_DELETE'), ENT_QUOTES, 'UTF-8'); ?>')"><?php echo Text::_('COM_UAFLIPBOOK_DELETE'); ?></button>
                                 <?php echo HTMLHelper::_('form.token'); ?>
                             </form>
                         </td>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$this->items): ?><tr><td colspan="5"><?php echo Text::_('COM_UAFLIPBOOK_NO_CATALOGS'); ?></td></tr><?php endif; ?>
+                <?php if (!$this->items): ?><tr><td colspan="6"><?php echo Text::_('COM_UAFLIPBOOK_NO_CATALOGS'); ?></td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>

@@ -9,7 +9,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.3.0';
+    private const VERSION = '1.3.1';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -37,6 +37,7 @@ class com_uaflipbookInstallerScript
             ' . $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3,
             ' . $db->quoteName('display_mode') . ' varchar(20) NOT NULL DEFAULT ' . $db->quote('grid') . ',
             ' . $db->quoteName('cover_file') . ' varchar(500) NULL,
+            ' . $db->quoteName('published') . ' tinyint(1) NOT NULL DEFAULT 1,
             ' . $db->quoteName('created') . ' datetime NOT NULL,
             ' . $db->quoteName('modified') . ' datetime NOT NULL,
             PRIMARY KEY (' . $db->quoteName('id') . ')
@@ -70,78 +71,79 @@ class com_uaflipbookInstallerScript
 
     private function syncMenuLabel(): bool
     {
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $legacy = $db->getQuery(true)->select('id')->from($db->quoteName('#__menu'))
-            ->where($db->quoteName('client_id') . ' = 1')
-            ->where('(' . $db->quoteName('link') . ' LIKE ' . $db->quote('index.php?option=com_search%') . ' OR ' . $db->quoteName('alias') . ' = ' . $db->quote('com-search') . ')');
-        $db->setQuery($legacy);
-        foreach ((array) $db->loadColumn() as $id) {
-            $row = new \Joomla\CMS\Table\Menu($db);
-            if ($row->load((int) $id) && !$row->delete((int) $id)) throw new \RuntimeException('Could not remove the obsolete administrator Search menu item.');
+        // Menu maintenance is deliberately best-effort: it must never block a
+        // component install/update or remove administrator menu entries.
+        try {
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
+            $query = $db->getQuery(true)
+                ->select('extension_id')
+                ->from($db->quoteName('#__extensions'))
+                ->where($db->quoteName('element') . ' = ' . $db->quote('com_finder'))
+                ->where($db->quoteName('type') . ' = ' . $db->quote('component'));
+            $db->setQuery($query);
+            $finderId = (int) $db->loadResult();
+            if (!$finderId) {
+                return true;
+            }
+
+            $link = 'index.php?option=com_finder';
+            $query = $db->getQuery(true)
+                ->select('id')
+                ->from($db->quoteName('#__menu'))
+                ->where($db->quoteName('client_id') . ' = 1')
+                ->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
+                ->where('(' . $db->quoteName('alias') . ' = ' . $db->quote('ua-smart-search')
+                    . ' OR ' . $db->quoteName('link') . ' = ' . $db->quote($link) . ')')
+                ->order($db->quoteName('id') . ' ASC');
+            $db->setQuery($query, 0, 1);
+            $menuId = (int) $db->loadResult();
+
+            $menu = new \Joomla\CMS\Table\Menu($db);
+            if ($menuId && $menu->load($menuId)) {
+                // Update only the translatable label; preserve the administrator's
+                // menu placement, access, publication and other custom settings.
+                if ($menu->title !== 'COM_UAFLIPBOOK_SMART_SEARCH_MENU') {
+                    $menu->title = 'COM_UAFLIPBOOK_SMART_SEARCH_MENU';
+                    $menu->store();
+                }
+                return true;
+            }
+
+            $query = $db->getQuery(true)
+                ->select('id')
+                ->from($db->quoteName('#__menu'))
+                ->where($db->quoteName('client_id') . ' = 1')
+                ->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
+                ->where('(' . $db->quoteName('alias') . ' = ' . $db->quote('com-components')
+                    . ' OR ' . $db->quoteName('title') . ' = ' . $db->quote('Components') . ')')
+                ->order($db->quoteName('id') . ' ASC');
+            $db->setQuery($query, 0, 1);
+            $parentId = (int) $db->loadResult();
+            if (!$parentId) {
+                return true;
+            }
+
+            $menu->menutype = 'main';
+            $menu->client_id = 1;
+            $menu->parent_id = $parentId;
+            $menu->home = 0;
+            $menu->img = 'class:search';
+            $menu->browserNav = 0;
+            $menu->params = '{}';
+            $menu->title = 'COM_UAFLIPBOOK_SMART_SEARCH_MENU';
+            $menu->alias = 'ua-smart-search';
+            $menu->link = $link;
+            $menu->type = 'component';
+            $menu->component_id = $finderId;
+            $menu->published = 1;
+            $menu->access = 1;
+            $menu->language = '*';
+            $menu->setLocation($parentId, 'last-child');
+            $menu->store();
+        } catch (\Throwable $e) {
+            // Search menu creation is optional and must not fail an update.
         }
-        $q = $db->getQuery(true)->select('extension_id')->from($db->quoteName('#__extensions'))
-            ->where($db->quoteName('element') . ' = ' . $db->quote('com_finder'))
-            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . ' = 1');
-        $db->setQuery($q); $finderId = (int) $db->loadResult();
-        if (!$finderId) throw new \RuntimeException('Joomla Smart Search (com_finder) is not installed.');
-        $q = $db->getQuery(true)->update($db->quoteName('#__extensions'))->set($db->quoteName('enabled') . ' = 1')->where($db->quoteName('extension_id') . ' = ' . $finderId);
-        $db->setQuery($q)->execute();
-        $q = $db->getQuery(true)->select('id')->from($db->quoteName('#__menu'))
-            ->where($db->quoteName('client_id') . ' = 1')->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
-            ->where('(' . $db->quoteName('alias') . ' = ' . $db->quote('com-components') . ' OR ' . $db->quoteName('title') . ' = ' . $db->quote('Components') . ')')
-            ->order($db->quoteName('id') . ' ASC');
-        $db->setQuery($q, 0, 1); $parentId = (int) $db->loadResult();
-        if (!$parentId) {
-            $q = $db->getQuery(true)->select('id')->from($db->quoteName('#__menu'))
-                ->where($db->quoteName('client_id') . ' = 1')->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
-                ->where($db->quoteName('parent_id') . ' = 0')->order($db->quoteName('id') . ' ASC');
-            $db->setQuery($q, 0, 1); $parentId = (int) $db->loadResult();
-        }
-        if (!$parentId) throw new \RuntimeException('Could not locate Joomla administrator Components menu container.');
-        $link = 'index.php?option=com_finder';
-        $q = $db->getQuery(true)->select('id')->from($db->quoteName('#__menu'))
-            ->where($db->quoteName('client_id') . ' = 1')->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
-            ->where('(' . $db->quoteName('alias') . ' = ' . $db->quote('ua-smart-search') . ' OR ' . $db->quoteName('link') . ' = ' . $db->quote($link) . ')')
-            ->order($db->quoteName('id') . ' ASC');
-        $db->setQuery($q); $ids = (array) $db->loadColumn(); $primaryId = (int) array_shift($ids);
-        $menu = new \Joomla\CMS\Table\Menu($db);
-        if ($primaryId) {
-            if (!$menu->load($primaryId)) throw new \RuntimeException('Could not load existing Smart Search administrator menu item.');
-        } else {
-            $menu->menutype = 'main'; $menu->client_id = 1; $menu->parent_id = $parentId;
-            $menu->home = 0; $menu->img = 'class:search'; $menu->browserNav = 0; $menu->params = '{}';
-        }
-        $menu->title = 'Розумний пошук'; $menu->alias = 'ua-smart-search'; $menu->link = $link;
-        $menu->type = 'component'; $menu->component_id = $finderId; $menu->published = 1;
-        $menu->access = 0; $menu->parent_id = $parentId; $menu->language = '*';
-        $menu->setLocation($parentId, 'last-child');
-        if (!$menu->store()) throw new \RuntimeException('Failed to create the Розумний пошук administrator menu item.');
-        foreach ($ids as $duplicateId) {
-            if ((int) $duplicateId === (int) $menu->id) continue;
-            $duplicate = new \Joomla\CMS\Table\Menu($db);
-            if ($duplicate->load((int) $duplicateId)) $duplicate->delete((int) $duplicateId);
-        }
-        $q = $db->getQuery(true)->select('COUNT(*)')->from($db->quoteName('#__menu'))
-            ->where($db->quoteName('client_id') . ' = 1')->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
-            ->where($db->quoteName('alias') . ' = ' . $db->quote('ua-smart-search'))->where($db->quoteName('published') . ' = 1');
-        $db->setQuery($q); if ((int) $db->loadResult() !== 1) throw new \RuntimeException('Smart Search menu verification failed.');
-        $q = $db->getQuery(true)->update($db->quoteName('#__extensions'))->set($db->quoteName('enabled') . ' = 1')
-            ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))->where($db->quoteName('folder') . ' = ' . $db->quote('finder'))
-            ->where($db->quoteName('element') . ' IN (' . $db->quote('content') . ', ' . $db->quote('uaflipbooksearch') . ')');
-        $db->setQuery($q)->execute();
-        $q = $db->getQuery(true)->select('extension_id')->from($db->quoteName('#__extensions'))
-            ->where($db->quoteName('element') . ' = ' . $db->quote('com_uaflipbook'))->where($db->quoteName('type') . ' = ' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . ' = 0');
-        $db->setQuery($q); $componentId = (int) $db->loadResult();
-        if ($componentId) {
-            $q = $db->getQuery(true)->update($db->quoteName('#__menu'))
-                ->set($db->quoteName('title') . ' = ' . $db->quote('UA FlipBook v' . self::VERSION))
-                ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v1-3-0'))
-                ->where($db->quoteName('component_id') . ' = ' . $componentId)->where($db->quoteName('client_id') . ' = 1')
-                ->where($db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_uaflipbook'));
-            $db->setQuery($q)->execute();
-        }
+
         return true;
     }
 
@@ -240,14 +242,6 @@ class com_uaflipbookInstallerScript
                     $db->setQuery($query)->execute();
                 }
 
-                $query = $db->getQuery(true)
-                    ->update($db->quoteName('#__extensions'))
-                    ->set($db->quoteName('enabled') . ' = 1')
-                    ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
-                    ->where($db->quoteName('folder') . ' = ' . $db->quote($bundle['folder']))
-                    ->where($db->quoteName('element') . ' = ' . $db->quote($bundle['element']))
-                    ->where($db->quoteName('client_id') . ' = 0');
-                $db->setQuery($query)->execute();
             } finally {
                 InstallerHelper::cleanupInstall($temporaryPackageFile, $package['extractdir']);
             }

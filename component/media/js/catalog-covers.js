@@ -32,11 +32,11 @@ async function render(canvas,lib){
   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
   await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,background:'#fff'}).promise;
   page.cleanup();canvas.dataset.coverRendered='1';
- }catch(error){canvas.parentElement.textContent='Не вдалося створити обкладинку PDF';console.error('UA FlipBook catalog cover:',error);}
+ }catch(error){canvas.parentElement.textContent=canvas.dataset.coverError||'Unable to render PDF cover';console.error('UA FlipBook catalog cover:',error);}
  finally{if(pdf?.destroy)await pdf.destroy();}
 }
 (async()=>{
  try{const lib=await pdfLibrary();let next=0;const worker=async()=>{while(next<canvases.length)await render(canvases[next++],lib);};await Promise.all([worker(),worker()]);}
- catch(error){canvases.forEach(canvas=>{canvas.parentElement.textContent='Не вдалося завантажити PDF';});console.error('UA FlipBook PDF.js:',error);}
+ catch(error){canvases.forEach(canvas=>{canvas.parentElement.textContent=canvas.dataset.coverLoadError||'Unable to load PDF';});console.error('UA FlipBook PDF.js:',error);}
 })();
 })();

@@ -18,40 +18,18 @@ class HtmlView extends BaseHtmlView
     public string $allProjectsUrl = 'https://uaserver.pp.ua/';
 
     /**
-     * Bring old catalog tables forward without ever querying a missing column.
-     * A restricted DB user must not turn the public catalog into a fatal error.
+     * Read the current schema only. All DDL is handled by the installer script.
      */
-    private function ensureCatalogColumns($db, string $tableName): array
+    private function getCatalogColumns($db, string $tableName): array
     {
-        $table = $db->quoteName($tableName);
-        $migrations = [
-            'preview_page' => $db->quoteName('preview_page') . ' int unsigned NOT NULL DEFAULT 1',
-            'pdf_titles' => $db->quoteName('pdf_titles') . ' mediumtext NULL',
-            'columns_count' => $db->quoteName('columns_count') . ' tinyint unsigned NOT NULL DEFAULT 3',
-            'display_mode' => $db->quoteName('display_mode') . " varchar(20) NOT NULL DEFAULT 'grid'",
-            'cover_file' => $db->quoteName('cover_file') . ' varchar(500) NULL',
-            'published' => $db->quoteName('published') . ' tinyint(1) NOT NULL DEFAULT 1',
-        ];
-        $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
-        foreach ($migrations as $name => $definition) {
-            if (isset($columns[$name])) {
-                continue;
-            }
-            try {
-                $db->setQuery('ALTER TABLE ' . $table . ' ADD ' . $definition)->execute();
-            } catch (\Throwable $e) {
-                // Continue with a safe SELECT alias below; the frontend must remain available.
-            }
-            $columns = array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
-        }
-        return $columns;
+        return array_change_key_case($db->getTableColumns($tableName), CASE_LOWER);
     }
 
     public function display($tpl = null): void
     {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $tableName = $db->getPrefix() . 'uaflipbook_catalogs';
-        $columns = $this->ensureCatalogColumns($db, $tableName);
+        $columns = $this->getCatalogColumns($db, $tableName);
 
         // Select real columns only. Missing legacy columns receive harmless defaults.
         $fields = ['id', 'title', 'description', 'created', 'folders', 'files'];

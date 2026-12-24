@@ -1,0 +1,104 @@
+name: Validate UA FlipBook changes
+on:
+  pull_request:
+  push:
+    branches:
+      - fix/audit-safety-1.3.1
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: PHP, JavaScript and XML syntax
+        run: |
+          set -euo pipefail
+          find component plugin-content plugin-finder -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          node --check component/media/js/flipbook.js
+          node --check component/media/js/catalog-covers.js
+          node --check component/media/js/cover-picker.js
+          find . -name '*.xml' -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
+            php -r '$x=simplexml_load_file($argv[1]); if (!$x) { fwrite(STDERR, "Invalid XML: ".$argv[1].PHP_EOL); exit(1); }' "$f"
+          done
+      - name: Safety and compatibility assertions
+        run: |
+          php <<'PHP'
+          <?php
+          $component = simplexml_load_file('component/uaflipbook.xml');
+          $content = simplexml_load_file('plugin-content/uaflipbook/uaflipbook.xml');
+          $finder = simplexml_load_file('plugin-finder/uaflipbooksearch.xml');
+          $feed = simplexml_load_file('updates.xml');
+          $version = (string) $component->version;
+          $json = json_decode(file_get_contents('version.json'), true, 512, JSON_THROW_ON_ERROR);
+          foreach ([$content, $finder] as $manifest) {
+              if ((string) $manifest->version !== $version) throw new RuntimeException('Component and plugin versions differ.');
+          }
+          if (($json['version'] ?? '') !== $version || (string) $feed->update->version !== $version) {
+              throw new RuntimeException('Update metadata versions differ.');
+          }
+          foreach (['component/sql/install.mysql.utf8.sql', 'component/admin/sql/install.mysql.utf8.sql'] as $schemaFile) {
+              if (!str_contains(file_get_contents($schemaFile), '`published` tinyint(1) NOT NULL DEFAULT 1')) {
+                  throw new RuntimeException("Missing published column in $schemaFile.");
+              }
+          }
+          $installer = file_get_contents('component/script.php');
+          $publicList = file_get_contents('component/site/src/View/Catalogs/HtmlView.php');
+          $finderPlugin = file_get_contents('plugin-finder/src/Extension/Uaflipbook.php');
+          $license = file_get_contents('component/admin/src/Model/License.php');
+          $controller = file_get_contents('component/admin/src/Controller/DisplayController.php');
+          $adminView = file_get_contents('component/admin/tmpl/dashboard/default.php');
+          $contentPlugin = file_get_contents('plugin-content/uaflipbook/src/Extension/Uaflipbook.php');
+          if (str_contains($publicList, 'ALTER TABLE') || str_contains($finderPlugin, 'ALTER TABLE')) {
+              throw new RuntimeException('Public requests and finder indexing must not run DDL.');
+          }
+          if (str_contains($installer, 'delete((int) ' . '$id' . ')') || str_contains($installer, "quote('com_search')")) {
+              throw new RuntimeException('Installer must not delete existing administrator search menu items.');
+          }
+          if (str_contains($installer, "->set(" . '$db->quoteName' . "('enabled') . ' = 1')")) {
+              throw new RuntimeException('Installer must preserve disabled plugin states.');
+          }
+          if (str_contains($license, '$identity->email') || !str_contains($license, "get('license_email', '')")) {
+              throw new RuntimeException('License requests must use only the saved administrator email.');
+          }
+          if (str_contains($finderPlugin, 'AfterSaveEvent $event') || str_contains($finderPlugin, 'AfterDeleteEvent $event')) {
+              throw new RuntimeException('Finder event handlers must support Joomla 4.4 legacy event objects.');
+          }
+          if (!str_contains($finderPlugin, 'a.published') || !str_contains($finderPlugin, '$item->body')
+              || !str_contains($finderPlugin, '20 * 1024 * 1024')) {
+              throw new RuntimeException('Finder must respect publication, store PDF text in body and bound PDF size.');
+          }
+          $exportStart = strpos($controller, 'public function exportCsv(): void');
+          $importStart = strpos($controller, 'public function importCsv(): void');
+          $export = substr($controller, $exportStart, $importStart - $exportStart);
+          if (!str_contains($export, '$this->checkToken()') || !str_contains($export, '$this->writeCsvRow(')
+              || !str_contains($export, '$app->close()') || str_contains($export, 'exit;')) {
+              throw new RuntimeException('CSV export must be CSRF-protected, formula-safe and use Joomla close().');
+          }
+          if (!str_contains($controller, 'License::isPro()') || !str_contains($controller, 'countPdfs($files, $folders)')
+              || !str_contains($controller, "COM_UAFLIPBOOK_CATALOG_SAVED")) {
+              throw new RuntimeException('CSV import must enforce plan limits and trigger catalog updates.');
+          }
+          if (!str_contains($controller, "'published' => " . '$published')
+              || !str_contains($adminView, "published ?? 1")
+              || !str_contains($contentPlugin, "'published'")) {
+              throw new RuntimeException('Catalog publication must be editable and respected by both frontend plugins.');
+          }
+          foreach (['admin', 'site'] as $area) {
+              $base = $area === 'admin' ? 'component/admin/language/' : 'component/site/language/';
+              $en = file_get_contents($base . 'en-GB/com_uaflipbook.ini');
+              $uk = file_get_contents($base . 'uk-UA/com_uaflipbook.ini');
+              preg_match_all('/^([A-Z0-9_]+)=/m', $en, $enKeys);
+              preg_match_all('/^([A-Z0-9_]+)=/m', $uk, $ukKeys);
+              $a = array_unique($enKeys[1]); $b = array_unique($ukKeys[1]);
+              sort($a); sort($b);
+              if ($a !== $b) throw new RuntimeException("Language key mismatch in $area files.");
+          }
+          echo "UA FlipBook safety assertions passed for $version." . PHP_EOL;
+          PHP

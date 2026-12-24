@@ -27,8 +27,8 @@ async function loadPdf(lib,url){
 }
 async function preview(){
  const token=++renderToken,url=urlInput.value.trim();
- if(!url){canvas.width=0;canvas.height=0;status.textContent='Виберіть PDF-файл для обкладинки.';return;}
- const requested=Math.max(1,Number.parseInt(pageInput.value||'1',10)||1);pageInput.value=String(requested);status.textContent='Завантаження сторінки…';
+ if(!url){canvas.width=0;canvas.height=0;status.textContent=status.dataset.selectLabel||'Select a PDF file.';return;}
+ const requested=Math.max(1,Number.parseInt(pageInput.value||'1',10)||1);pageInput.value=String(requested);status.textContent=status.dataset.loadingLabel||'Loading page…';
  try{
   if(!pdf)pdf=await loadPdf(await loadLibrary(),url);
   if(token!==renderToken)return;
@@ -36,8 +36,8 @@ async function preview(){
   const page=await pdf.getPage(number),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(.75,280/base.width,360/base.height)});
   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
   await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,background:'#fff'}).promise;page.cleanup();
-  if(token===renderToken)status.textContent='Сторінка '+number+' із '+pdf.numPages+'. Номер буде збережено разом із каталогом.';
- }catch(error){if(token===renderToken)status.textContent='Не вдалося показати сторінку PDF: '+(error.message||error);console.error('UA FlipBook cover preview:',error);}
+  if(token===renderToken)status.textContent=(status.dataset.pageLabel||'Page')+' '+number+' / '+pdf.numPages;
+ }catch(error){if(token===renderToken)status.textContent=(status.dataset.errorLabel||'Could not render PDF page.')+' '+(error.message||error);console.error('UA FlipBook cover preview:',error);}
 }
 function changePdf(){
  renderToken++;if(pdf?.destroy)pdf.destroy();pdf=null;
@@ -48,5 +48,5 @@ document.querySelector('[data-cover-preview]')?.addEventListener('click',preview
 document.querySelector('[data-cover-prev]')?.addEventListener('click',()=>{pageInput.value=String(Math.max(1,Number(pageInput.value||1)-1));preview();});
 document.querySelector('[data-cover-next]')?.addEventListener('click',()=>{pageInput.value=String(Math.min(Number(pageInput.max||999),Number(pageInput.value||1)+1));preview();});
 pageInput.addEventListener('change',preview);fileSelect?.addEventListener('change',changePdf);
-if(urlInput.value.trim())preview();else status.textContent='Виберіть PDF-файл, щоб налаштувати обкладинку.';
+if(urlInput.value.trim())preview();else status.textContent=status.dataset.selectLabel||'Select a PDF file to configure the cover.';
 })();

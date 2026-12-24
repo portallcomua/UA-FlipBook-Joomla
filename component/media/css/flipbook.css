@@ -87,7 +87,7 @@
 .uafb-simple-reader .uafb-book-page[hidden]{display:none!important}
 
 /* Direct catalogue click opens the selected PDF as a book, not a second catalogue grid. */
-.uafb-direct-reader{min-height:70vh}
+
 .uafb-direct-reader>[data-grid][hidden]{display:none!important}
 .uafb-reader-fallback{max-width:900px;margin:24px auto;padding:18px 22px;border:1px solid #dbe3ef;border-radius:14px;background:#f8fafc;color:#334155}
 .uafb-reader-fallback[hidden]{display:none!important}

@@ -35,9 +35,8 @@ final class License
     public static function credentials(): array
     {
         $params = ComponentHelper::getParams('com_uaflipbook');
-        $identity = Factory::getApplication()->getIdentity();
         return [
-            'email' => strtolower(trim((string) $params->get('license_email', $identity->email ?? ''))),
+            'email' => strtolower(trim((string) $params->get('license_email', ''))),
             'key' => trim((string) $params->get('license_key', '')),
         ];
     }

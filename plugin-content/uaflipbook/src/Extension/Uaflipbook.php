@@ -61,9 +61,10 @@ final class Uaflipbook extends CMSPlugin implements SubscriberInterface
                 try {
                     $db = Factory::getContainer()->get(DatabaseInterface::class);
                     $query = $db->getQuery(true)
-                        ->select($db->quoteName(['id', 'title']))
+                        ->select($db->quoteName(['id', 'title', 'published']))
                         ->from($db->quoteName('#__uaflipbook_catalogs'))
-                        ->where($db->quoteName('id') . ' = ' . $id);
+                        ->where($db->quoteName('id') . ' = ' . $id)
+                        ->where($db->quoteName('published') . ' = 1');
                     $db->setQuery($query);
                     $catalog = $db->loadObject();
                 } catch (\Throwable $e) {
