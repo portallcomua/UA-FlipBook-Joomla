@@ -9,7 +9,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.3.0';
+    private const VERSION = '1.3.1';
 
     public function install(InstallerAdapter $adapter): bool
     {
