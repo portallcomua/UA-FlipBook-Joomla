@@ -296,6 +296,129 @@ class DisplayController extends BaseController
         $this->setRedirect('index.php?option=com_uaflipbook');
     }
 
+
+    public function exportCsv(): void
+    {
+        $this->auth();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->order('id ASC'));
+        $catalogs = (array) $db->loadObjectList();
+        $app = Factory::getApplication();
+        $app->setHeader('Content-Type', 'text/csv; charset=utf-8', true);
+        $app->setHeader('Content-Disposition', 'attachment; filename="ua-flipbook-catalogs.csv"', true);
+        $app->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate', true);
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'wb');
+        fputcsv($out, ['file_id','catalog_id','catalog_action','catalog_title','catalog_description','catalog_published','file_path','file_url','pdf_title','file_published','preview_page','columns_count','display_mode','cover_file']);
+        $base = rtrim(\Joomla\CMS\Uri\Uri::root(), '/');
+        foreach ($catalogs as $catalog) {
+            $files = json_decode((string) $catalog->files, true) ?: [];
+            $titles = json_decode((string) ($catalog->pdf_titles ?? ''), true) ?: [];
+            if (!$files) {
+                fputcsv($out, ['', (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), '', '', '', 0, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
+                continue;
+            }
+            foreach ($files as $path) {
+                $path = ltrim(str_replace('\\', '/', (string) $path), '/');
+                $url = $base . '/' . implode('/', array_map('rawurlencode', explode('/', $path)));
+                fputcsv($out, [substr(hash('sha256', $path), 0, 20), (int) $catalog->id, 'update', $catalog->title, $catalog->description, (int) ($catalog->published ?? 1), $path, $url, (string) ($titles[$path] ?? ''), 1, (int) ($catalog->preview_page ?? 1), (int) ($catalog->columns_count ?? 3), (string) ($catalog->display_mode ?? 'grid'), (string) ($catalog->cover_file ?? '')]);
+            }
+        }
+        fclose($out);
+        $app->close();
+    }
+
+    public function importCsv(): void
+    {
+        $this->checkToken();
+        $this->auth();
+        $app = Factory::getApplication();
+        $upload = $app->getInput()->files->get('csv_file', [], 'array');
+        $tmp = (string) ($upload['tmp_name'] ?? '');
+        if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($tmp) || (int) ($upload['size'] ?? 0) > 5242880) {
+            $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_CSV_UPLOAD_ERROR'), 'error');
+            $this->setRedirect('index.php?option=com_uaflipbook'); return;
+        }
+        $handle = fopen($tmp, 'rb');
+        if (!$handle) {
+            $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_CSV_UPLOAD_ERROR'), 'error');
+            $this->setRedirect('index.php?option=com_uaflipbook'); return;
+        }
+        $header = fgetcsv($handle, 0, ',', '"', '');
+        if (!$header || !in_array('file_id', $header, true) || !in_array('catalog_action', $header, true) || !in_array('file_path', $header, true)) {
+            fclose($handle);
+            $app->enqueueMessage(Text::_('COM_UAFLIPBOOK_CSV_FORMAT_ERROR'), 'error');
+            $this->setRedirect('index.php?option=com_uaflipbook'); return;
+        }
+        $rows = [];
+        while (($values = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+            if (count($values) === 1 && trim((string) $values[0]) === '') continue;
+            $row = [];
+            foreach ($header as $i => $key) $row[trim((string) $key)] = (string) ($values[$i] ?? '');
+            $rows[] = $row;
+        }
+        fclose($handle);
+        $groups = []; $skipped = 0;
+        foreach ($rows as $row) {
+            $action = strtolower(trim($row['catalog_action'] ?? ''));
+            if (!in_array($action, ['create', 'update', 'none'], true)) { $skipped++; continue; }
+            $catalogId = max(0, (int) ($row['catalog_id'] ?? 0));
+            $title = trim(strip_tags((string) ($row['catalog_title'] ?? '')));
+            if ($action === 'create' && $title === '') { $skipped++; continue; }
+            if ($action !== 'create' && $catalogId < 1) { $skipped++; continue; }
+            $key = $action === 'create' ? 'new:' . mb_strtolower($title) : 'id:' . $catalogId;
+            if (!isset($groups[$key])) $groups[$key] = ['action'=>$action,'id'=>$catalogId,'title'=>$title,'rows'=>[],'meta'=>$row];
+            $groups[$key]['rows'][] = $row;
+            if ($title !== '') $groups[$key]['title'] = $title;
+        }
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $created = 0; $updated = 0; $assigned = 0;
+        foreach ($groups as $group) {
+            $existing = null;
+            if ($group['action'] !== 'create') {
+                $db->setQuery($db->getQuery(true)->select('*')->from('#__uaflipbook_catalogs')->where('id=' . (int) $group['id']));
+                $existing = $db->loadObject();
+                if (!$existing) { $skipped += count($group['rows']); continue; }
+            }
+            $meta = $group['meta']; $files = []; $titles = [];
+            foreach ($group['rows'] as $row) {
+                $path = trim(str_replace('\\', '/', (string) ($row['file_path'] ?? '')));
+                if ($path === '' || (string) ($row['file_published'] ?? '1') === '0') continue;
+                if (str_contains($path, '..') || str_starts_with($path, '/') || preg_match('/^[a-z]:/i', $path) || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'pdf') { $skipped++; continue; }
+                $real = realpath(JPATH_ROOT . '/' . $path); $root = realpath(JPATH_ROOT);
+                if (!$real || !$root || !str_starts_with($real, $root . DIRECTORY_SEPARATOR) || !is_file($real) || !is_readable($real)) { $skipped++; continue; }
+                $expectedId = substr(hash('sha256', $path), 0, 20);
+                if (!empty($row['file_id']) && !hash_equals($expectedId, trim((string) $row['file_id']))) { $skipped++; continue; }
+                $files[] = $path;
+                $custom = trim(strip_tags((string) ($row['pdf_title'] ?? '')));
+                if ($custom !== '') $titles[$path] = mb_substr($custom, 0, 190);
+                $assigned++;
+            }
+            $files = array_values(array_unique($files));
+            $published = (int) ($meta['catalog_published'] ?? '1') === 0 ? 0 : 1;
+            $title = $group['title'] ?: (string) ($existing->title ?? '');
+            if ($title === '') { $skipped += count($group['rows']); continue; }
+            $now = Factory::getDate()->toSql();
+            $record = (object) [
+                'title' => mb_substr($title, 0, 190),
+                'description' => trim((string) ($meta['catalog_description'] ?? '')) !== '' ? strip_tags((string) $meta['catalog_description']) : (string) ($existing->description ?? ''),
+                'folders' => (string) ($existing->folders ?? '[]'),
+                'files' => json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'preview_page' => max(1, min(999, (int) ($meta['preview_page'] ?? $existing->preview_page ?? 1))),
+                'pdf_titles' => json_encode($titles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'columns_count' => max(2, min(6, (int) ($meta['columns_count'] ?? $existing->columns_count ?? 3))),
+                'display_mode' => in_array(($meta['display_mode'] ?? ''), ['grid','list','magazine'], true) ? $meta['display_mode'] : (string) ($existing->display_mode ?? 'grid'),
+                'cover_file' => (string) ($meta['cover_file'] ?? $existing->cover_file ?? ''),
+                'published' => $published,
+                'modified' => $now,
+            ];
+            if ($existing) { $record->id = (int) $existing->id; $db->updateObject('#__uaflipbook_catalogs', $record, 'id'); $updated++; }
+            else { $record->created = $now; $db->insertObject('#__uaflipbook_catalogs', $record, 'id'); $created++; }
+        }
+        $app->enqueueMessage(Text::sprintf('COM_UAFLIPBOOK_CSV_IMPORT_RESULT', $created, $updated, $assigned, $skipped));
+        $this->setRedirect('index.php?option=com_uaflipbook');
+    }
+
     public function licenseRefresh(): void
     {
         $this->checkToken();
