@@ -212,6 +212,28 @@ class com_uaflipbookInstallerScript
                 }
 
                 $query = $db->getQuery(true)
+                    ->select($db->quoteName('extension_id'))
+                    ->from($db->quoteName('#__extensions'))
+                    ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
+                    ->where($db->quoteName('folder') . ' = ' . $db->quote($bundle['folder']))
+                    ->where($db->quoteName('element') . ' = ' . $db->quote($bundle['element']))
+                    ->where($db->quoteName('client_id') . ' = 0');
+                $db->setQuery($query);
+                $installedExtensionId = (int) $db->loadResult();
+
+                if ($installedExtensionId) {
+                    $query = $db->getQuery(true)
+                        ->delete($db->quoteName('#__update_sites_extensions'))
+                        ->where($db->quoteName('extension_id') . ' = ' . $installedExtensionId);
+                    $db->setQuery($query)->execute();
+
+                    $query = $db->getQuery(true)
+                        ->delete($db->quoteName('#__updates'))
+                        ->where($db->quoteName('extension_id') . ' = ' . $installedExtensionId);
+                    $db->setQuery($query)->execute();
+                }
+
+                $query = $db->getQuery(true)
                     ->update($db->quoteName('#__extensions'))
                     ->set($db->quoteName('enabled') . ' = 1')
                     ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
