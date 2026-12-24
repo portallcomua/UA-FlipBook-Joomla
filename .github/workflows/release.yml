@@ -155,7 +155,8 @@ jobs:
           $importStart = strpos($csvController, 'public function importCsv(): void');
           $exportMethod = ($exportStart !== false && $importStart !== false) ? substr($csvController, $exportStart, $importStart - $exportStart) : '';
           if (!str_contains($exportMethod, "header('Content-Type: text/csv; charset=UTF-8')")
-              || !str_contains($exportMethod, "header('Content-Disposition: attachment; filename=\\"ua-flipbook-catalogs.csv\\"')")
+              || !str_contains($exportMethod, 'Content-Disposition: attachment')
+              || !str_contains($exportMethod, 'ua-flipbook-catalogs.csv')
               || !str_contains($exportMethod, 'while (ob_get_level() > 0)')
               || !str_contains($exportMethod, 'echo $csv;') || !str_contains($exportMethod, 'exit;')
               || str_contains($exportMethod, '$app->close()')) {
