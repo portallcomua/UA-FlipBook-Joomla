@@ -2,12 +2,14 @@
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Installer\InstallerAdapter;
+use Joomla\CMS\Installer\Installer;
+use Joomla\CMS\Installer\InstallerHelper;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.2.5';
+    private const VERSION = '1.2.6';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -134,7 +136,7 @@ class com_uaflipbookInstallerScript
         if ($componentId) {
             $q = $db->getQuery(true)->update($db->quoteName('#__menu'))
                 ->set($db->quoteName('title') . ' = ' . $db->quote('UA FlipBook v' . self::VERSION))
-                ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v1-2-5'))
+                ->set($db->quoteName('alias') . ' = ' . $db->quote('ua-flipbook-v1-2-6'))
                 ->where($db->quoteName('component_id') . ' = ' . $componentId)->where($db->quoteName('client_id') . ' = 1')
                 ->where($db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_uaflipbook'));
             $db->setQuery($q)->execute();
@@ -144,12 +146,83 @@ class com_uaflipbookInstallerScript
 
     public function postflight(string $type, InstallerAdapter $adapter): bool
     {
-        if (in_array($type, ['install', 'update', 'discover_install'], true)) {
-            $cacheFile = JPATH_ADMINISTRATOR . '/cache/autoload_psr4.php';
-            if (is_file($cacheFile)) {
-                @unlink($cacheFile);
+        if (!in_array($type, ['install', 'update', 'discover_install'], true)) {
+            return true;
+        }
+
+        if (!$this->installBundledPlugins()) {
+            return false;
+        }
+
+        if (!$this->syncMenuLabel()) {
+            return false;
+        }
+
+        $cacheFile = JPATH_ADMINISTRATOR . '/cache/autoload_psr4.php';
+        if (is_file($cacheFile)) {
+            @unlink($cacheFile);
+        }
+
+        return true;
+    }
+
+    /**
+     * Install or update the companion plugins bundled inside the component ZIP.
+     * This makes the component the single update entry point in Joomla.
+     */
+    private function installBundledPlugins(): bool
+    {
+        $packageDirectory = JPATH_ADMINISTRATOR . '/components/com_uaflipbook/packages';
+        $bundles = [
+            ['file' => 'plg_content_uaflipbook.zip', 'element' => 'uaflipbook', 'folder' => 'content'],
+            ['file' => 'plg_finder_uaflipbooksearch.zip', 'element' => 'uaflipbooksearch', 'folder' => 'finder'],
+        ];
+
+        foreach ($bundles as $bundle) {
+            $packageFile = $packageDirectory . '/' . $bundle['file'];
+            if (!is_file($packageFile) || !is_readable($packageFile)) {
+                throw new \\RuntimeException('Bundled UA FlipBook plugin package is missing: ' . $bundle['file']);
+            }
+
+            $package = InstallerHelper::unpack($packageFile, true);
+            if (!is_array($package) || empty($package['dir']) || empty($package['extractdir']) || ($package['type'] ?? '') !== 'plugin') {
+                throw new \\RuntimeException('Could not unpack bundled UA FlipBook plugin: ' . $bundle['file']);
+            }
+
+            try {
+                $db = Factory::getContainer()->get(DatabaseInterface::class);
+                $query = $db->getQuery(true)
+                    ->select($db->quoteName('extension_id'))
+                    ->from($db->quoteName('#__extensions'))
+                    ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
+                    ->where($db->quoteName('folder') . ' = ' . $db->quote($bundle['folder']))
+                    ->where($db->quoteName('element') . ' = ' . $db->quote($bundle['element']))
+                    ->where($db->quoteName('client_id') . ' = 0');
+                $db->setQuery($query);
+                $extensionId = (int) $db->loadResult();
+
+                $installer = Installer::getInstance();
+                $installed = $extensionId
+                    ? $installer->update($package['dir'])
+                    : $installer->install($package['dir']);
+
+                if (!$installed) {
+                    throw new \\RuntimeException('Joomla could not install/update bundled plugin: ' . $bundle['element'] . '. ' . (string) $installer->message);
+                }
+
+                $query = $db->getQuery(true)
+                    ->update($db->quoteName('#__extensions'))
+                    ->set($db->quoteName('enabled') . ' = 1')
+                    ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
+                    ->where($db->quoteName('folder') . ' = ' . $db->quote($bundle['folder']))
+                    ->where($db->quoteName('element') . ' = ' . $db->quote($bundle['element']))
+                    ->where($db->quoteName('client_id') . ' = 0');
+                $db->setQuery($query)->execute();
+            } finally {
+                InstallerHelper::cleanupInstall($package['packagefile'] ?? $packageFile, $package['extractdir']);
             }
         }
+
         return true;
     }
 }
