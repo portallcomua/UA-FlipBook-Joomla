@@ -6,9 +6,9 @@
     <element>com_uaflipbook</element>
     <type>component</type>
     <client>administrator</client>
-    <version>1.2.3</version>
+    <version>1.2.4</version>
     <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
-    <downloads><downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.3/UA-FlipBook-Joomla-1.2.3.zip</downloadurl></downloads>
+    <downloads><downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.4/UA-FlipBook-Joomla-1.2.4.zip</downloadurl></downloads>
     <tags><tag>stable</tag></tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
@@ -21,9 +21,9 @@
     <type>plugin</type>
     <client>site</client>
     <folder>content</folder>
-    <version>1.2.3</version>
+    <version>1.2.4</version>
     <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
-    <downloads><downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.3/plg_content_uaflipbook-1.2.3.zip</downloadurl></downloads>
+    <downloads><downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.4/plg_content_uaflipbook-1.2.4.zip</downloadurl></downloads>
     <tags><tag>stable</tag></tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
@@ -36,9 +36,9 @@
     <type>plugin</type>
     <client>site</client>
     <folder>finder</folder>
-    <version>1.2.3</version>
+    <version>1.2.4</version>
     <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
-    <downloads><downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.3/plg_finder_uaflipbooksearch-1.2.3.zip</downloadurl></downloads>
+    <downloads><downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.2.4/plg_finder_uaflipbooksearch-1.2.4.zip</downloadurl></downloads>
     <tags><tag>stable</tag></tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
