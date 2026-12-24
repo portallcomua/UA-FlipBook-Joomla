@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension type="plugin" group="finder" method="upgrade">
     <name>plg_finder_uaflipbooksearch</name>
-    <version>1.2.8</version>
+    <version>1.2.9</version>
     <description>PLG_FINDER_UAFLIPBOOK_XML_DESCRIPTION</description>
     <author>UAServer</author>
     <creationDate>2026-12</creationDate>
