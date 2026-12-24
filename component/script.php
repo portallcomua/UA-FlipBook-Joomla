@@ -70,7 +70,7 @@ class com_uaflipbookInstallerScript
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $legacy = $db->getQuery(true)->select('id')->from($db->quoteName('#__menu'))
             ->where($db->quoteName('client_id') . ' = 1')
-            ->where('(' . $db->quoteName('link') . ' LIKE ' . $db->quote('index.php?option=com_search%') . ' OR ' . $db->quoteName('alias') . ' = ' . $db->quote('com-search') . ')');
+            ->where('(' . $db->quoteName('link') . ' LIKE ' . $db->quote('index.php?option=com_search%') . ' OR ' . $db->quoteName('alias') . ' = ' . $db->quote('com-search') . ' OR ' . $db->quoteName('title') . ' IN (' . $db->quote('Search') . ', ' . $db->quote('Пошук') . '))');
         $db->setQuery($legacy);
         foreach ((array) $db->loadColumn() as $id) {
             $row = new \Joomla\CMS\Table\Menu($db);
