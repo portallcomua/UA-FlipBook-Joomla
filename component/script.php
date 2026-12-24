@@ -7,7 +7,7 @@ use Joomla\Database\DatabaseInterface;
 
 class com_uaflipbookInstallerScript
 {
-    private const VERSION = '1.2.3';
+    private const VERSION = '1.2.4';
 
     public function install(InstallerAdapter $adapter): bool
     {
@@ -69,8 +69,7 @@ class com_uaflipbookInstallerScript
     {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
 
-        // Delete obsolete administrator menu entries through Joomla's table API
-        // so the nested-set menu tree stays consistent.
+        // Remove only obsolete Search entries from the administrator menu.
         $legacyQuery = $db->getQuery(true)
             ->select($db->quoteName('id'))
             ->from($db->quoteName('#__menu'))
@@ -84,53 +83,84 @@ class com_uaflipbookInstallerScript
             }
         }
 
-        // Ensure the correct Smart Search administrator shortcut exists in the Components menu.
+        // Enable Joomla Smart Search component and obtain its extension id.
         $finderQuery = $db->getQuery(true)
             ->select($db->quoteName('extension_id'))
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('element') . ' = ' . $db->quote('com_finder'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
-            ->where($db->quoteName('client_id') . ' = 1')
-            ->where($db->quoteName('enabled') . ' = 1');
+            ->where($db->quoteName('client_id') . ' = 1');
         $db->setQuery($finderQuery);
         $finderId = (int) $db->loadResult();
+        if ($finderId) {
+            $enable = $db->getQuery(true)
+                ->update($db->quoteName('#__extensions'))
+                ->set($db->quoteName('enabled') . ' = 1')
+                ->where($db->quoteName('extension_id') . ' = ' . $finderId);
+            $db->setQuery($enable)->execute();
+        }
 
-        $componentsQuery = $db->getQuery(true)
+        // Find the Components parent in the administrator menu.
+        $parentQuery = $db->getQuery(true)
             ->select($db->quoteName('id'))
             ->from($db->quoteName('#__menu'))
             ->where($db->quoteName('client_id') . ' = 1')
             ->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
-            ->where($db->quoteName('alias') . ' = ' . $db->quote('com-components'));
-        $db->setQuery($componentsQuery);
-        $componentsParentId = (int) $db->loadResult();
+            ->where(
+                '(' . $db->quoteName('alias') . ' = ' . $db->quote('com-components')
+                . ' OR ' . $db->quoteName('link') . ' = ' . $db->quote('index.php?option=com_components') . ')'
+            )
+            ->order($db->quoteName('id') . ' ASC');
+        $db->setQuery($parentQuery, 0, 1);
+        $parentId = (int) $db->loadResult();
 
-        if ($finderId && $componentsParentId) {
+        if (!$parentId) {
+            $rootQuery = $db->getQuery(true)
+                ->select($db->quoteName('id'))
+                ->from($db->quoteName('#__menu'))
+                ->where($db->quoteName('client_id') . ' = 1')
+                ->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
+                ->where($db->quoteName('parent_id') . ' = 0')
+                ->order($db->quoteName('id') . ' ASC');
+            $db->setQuery($rootQuery, 0, 1);
+            $parentId = (int) $db->loadResult();
+        }
+
+        if ($finderId && $parentId) {
             $link = 'index.php?option=com_finder';
             $existingQuery = $db->getQuery(true)
                 ->select($db->quoteName('id'))
                 ->from($db->quoteName('#__menu'))
                 ->where($db->quoteName('client_id') . ' = 1')
                 ->where($db->quoteName('menutype') . ' = ' . $db->quote('main'))
-                ->where($db->quoteName('link') . ' = ' . $db->quote($link));
+                ->where($db->quoteName('link') . ' = ' . $db->quote($link))
+                ->order($db->quoteName('id') . ' ASC');
             $db->setQuery($existingQuery);
-            $existingId = (int) $db->loadResult();
-
+            $ids = (array) $db->loadColumn();
+            $primaryId = (int) array_shift($ids);
             $menu = new \Joomla\CMS\Table\Menu($db);
-            if ($existingId && $menu->load($existingId)) {
+
+            if ($primaryId && $menu->load($primaryId)) {
                 $menu->title = 'Розумний пошук';
+                $menu->alias = 'ua-smart-search';
+                $menu->link = $link;
+                $menu->type = 'component';
+                $menu->component_id = $finderId;
                 $menu->published = 1;
                 $menu->access = 0;
+                $menu->parent_id = $parentId;
+                $menu->language = '*';
+                $menu->setLocation($parentId, 'last-child');
                 $menu->store();
-            } elseif (!$existingId) {
+            } else {
                 $menu->menutype = 'main';
                 $menu->title = 'Розумний пошук';
                 $menu->alias = 'ua-smart-search';
-                $menu->path = 'components/ua-smart-search';
                 $menu->link = $link;
-                $menu->type = 'url';
+                $menu->type = 'component';
+                $menu->component_id = $finderId;
                 $menu->published = 1;
-                $menu->parent_id = $componentsParentId;
-                $menu->component_id = 0;
+                $menu->parent_id = $parentId;
                 $menu->access = 0;
                 $menu->img = 'class:search';
                 $menu->browserNav = 0;
@@ -138,35 +168,34 @@ class com_uaflipbookInstallerScript
                 $menu->home = 0;
                 $menu->language = '*';
                 $menu->params = '{}';
-                $menu->setLocation($componentsParentId, 'last-child');
+                $menu->setLocation($parentId, 'last-child');
                 $menu->store();
+            }
+
+            foreach ($ids as $duplicateId) {
+                $duplicate = new \Joomla\CMS\Table\Menu($db);
+                if ($duplicate->load((int) $duplicateId)) {
+                    $duplicate->delete((int) $duplicateId);
+                }
             }
         }
 
-        // Enable native Smart Search and UA FlipBook finder plugin when installed.
+        // Correct Joomla Finder plugin group is "finder", not "content".
         $enablePlugins = $db->getQuery(true)
             ->update($db->quoteName('#__extensions'))
             ->set($db->quoteName('enabled') . ' = 1')
-            ->where(
-                '('
-                . '(' . $db->quoteName('type') . ' = ' . $db->quote('plugin')
-                . ' AND ' . $db->quoteName('folder') . ' = ' . $db->quote('content')
-                . ' AND ' . $db->quoteName('element') . ' = ' . $db->quote('finder') . ')'
-                . ' OR '
-                . '(' . $db->quoteName('type') . ' = ' . $db->quote('plugin')
-                . ' AND ' . $db->quoteName('folder') . ' = ' . $db->quote('finder')
-                . ' AND ' . $db->quoteName('element') . ' = ' . $db->quote('uaflipbooksearch') . ')'
-                . ')'
-            );
+            ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
+            ->where($db->quoteName('folder') . ' = ' . $db->quote('finder'))
+            ->where($db->quoteName('element') . ' IN (' . $db->quote('content') . ', ' . $db->quote('uaflipbooksearch') . ')');
         $db->setQuery($enablePlugins)->execute();
 
-        $query = $db->getQuery(true)
+        $componentQuery = $db->getQuery(true)
             ->select($db->quoteName('extension_id'))
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('element') . ' = ' . $db->quote('com_uaflipbook'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
             ->where($db->quoteName('client_id') . ' = 0');
-        $db->setQuery($query);
+        $db->setQuery($componentQuery);
         $extensionId = (int) $db->loadResult();
         if ($extensionId) {
             $update = $db->getQuery(true)
