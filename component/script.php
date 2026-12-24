@@ -184,8 +184,14 @@ class com_uaflipbookInstallerScript
                 throw new \RuntimeException('Bundled UA FlipBook plugin package is missing: ' . $bundle['file']);
             }
 
-            $package = InstallerHelper::unpack($packageFile, true);
+            $temporaryPackageFile = Factory::getConfig()->get('tmp_path') . '/ua-flipbook-' . bin2hex(random_bytes(8)) . '.zip';
+            if (!copy($packageFile, $temporaryPackageFile)) {
+                throw new \RuntimeException('Could not stage bundled UA FlipBook plugin: ' . $bundle['file']);
+            }
+
+            $package = InstallerHelper::unpack($temporaryPackageFile, true);
             if (!is_array($package) || empty($package['dir']) || empty($package['extractdir']) || ($package['type'] ?? '') !== 'plugin') {
+                @unlink($temporaryPackageFile);
                 throw new \RuntimeException('Could not unpack bundled UA FlipBook plugin: ' . $bundle['file']);
             }
 
@@ -242,7 +248,7 @@ class com_uaflipbookInstallerScript
                     ->where($db->quoteName('client_id') . ' = 0');
                 $db->setQuery($query)->execute();
             } finally {
-                InstallerHelper::cleanupInstall($package['packagefile'] ?? $packageFile, $package['extractdir']);
+                InstallerHelper::cleanupInstall($temporaryPackageFile, $package['extractdir']);
             }
         }
 
