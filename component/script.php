@@ -181,12 +181,12 @@ class com_uaflipbookInstallerScript
         foreach ($bundles as $bundle) {
             $packageFile = $packageDirectory . '/' . $bundle['file'];
             if (!is_file($packageFile) || !is_readable($packageFile)) {
-                throw new \\RuntimeException('Bundled UA FlipBook plugin package is missing: ' . $bundle['file']);
+                throw new \RuntimeException('Bundled UA FlipBook plugin package is missing: ' . $bundle['file']);
             }
 
             $package = InstallerHelper::unpack($packageFile, true);
             if (!is_array($package) || empty($package['dir']) || empty($package['extractdir']) || ($package['type'] ?? '') !== 'plugin') {
-                throw new \\RuntimeException('Could not unpack bundled UA FlipBook plugin: ' . $bundle['file']);
+                throw new \RuntimeException('Could not unpack bundled UA FlipBook plugin: ' . $bundle['file']);
             }
 
             try {
@@ -207,7 +207,7 @@ class com_uaflipbookInstallerScript
                     : $installer->install($package['dir']);
 
                 if (!$installed) {
-                    throw new \\RuntimeException('Joomla could not install/update bundled plugin: ' . $bundle['element'] . '. ' . (string) $installer->message);
+                    throw new \RuntimeException('Joomla could not install/update bundled plugin: ' . $bundle['element'] . '. ' . (string) $installer->message);
                 }
 
                 $query = $db->getQuery(true)
