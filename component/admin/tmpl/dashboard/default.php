@@ -149,7 +149,7 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                 </div>
                 <input type="hidden" data-cover-pdf-url value="<?php echo htmlspecialchars($this->previewPdfUrl, ENT_QUOTES, 'UTF-8'); ?>">
 
-                <details class="mb-3">
+                <details class="mb-3" open>
                     <summary><?php echo Text::_('COM_UAFLIPBOOK_ADVANCED_SOURCES'); ?></summary>
                     <div class="pt-3">
                 <label><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS'); ?></label>
@@ -157,7 +157,11 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                 <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_FOLDERS_HELP'); ?></div>
                 <label><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS'); ?></label>
                 <textarea class="form-control mb-2" name="external_urls" rows="3" placeholder="https://example.com/catalog.pdf"></textarea>
-                <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS_HELP'); ?></div>
+                <div class="form-text mb-2"><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_URLS_HELP'); ?></div>
+                <label class="form-check-label d-flex gap-2 align-items-start">
+                    <input class="form-check-input mt-1" type="checkbox" name="external_keep_remote" value="1" checked>
+                    <span><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_KEEP_REMOTE'); ?><span class="d-block small text-muted"><?php echo Text::_('COM_UAFLIPBOOK_EXTERNAL_KEEP_REMOTE_HELP'); ?></span></span>
+                </label>
                     </div>
                 </details>
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
@@ -168,7 +172,8 @@ $webAssets->registerAndUseScript('com_uaflipbook.coverpicker', 'media/com_uaflip
                     <summary><?php echo Text::_('COM_UAFLIPBOOK_MANUAL_FILES'); ?></summary>
                     <div class="pt-3">
                         <label><?php echo Text::_('COM_UAFLIPBOOK_FILES'); ?></label>
-                        <textarea class="form-control mb-2" name="files" rows="2"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                        <textarea class="form-control mb-2" name="files" rows="3" placeholder="images/flipbook/catalog.pdf&#10;https://example.com/catalog.pdf"><?php echo htmlspecialchars(implode("\n", $files), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                        <div class="form-text"><?php echo Text::_('COM_UAFLIPBOOK_FILES_HELP'); ?></div>
                     </div>
                 </details>
                 <input type="hidden" name="pdf_titles_json" value="<?php echo htmlspecialchars(json_encode($pdfTitles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8'); ?>" data-uafb-titles-json>

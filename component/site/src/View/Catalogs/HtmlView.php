@@ -9,6 +9,7 @@ use Joomla\Database\DatabaseInterface;
 use Joomla\CMS\Uri\Uri;
 
 require_once JPATH_ADMINISTRATOR . '/components/com_uaflipbook/src/Model/Project.php';
+require_once JPATH_ADMINISTRATOR . '/components/com_uaflipbook/src/Model/RemotePdf.php';
 
 class HtmlView extends BaseHtmlView
 {
@@ -92,7 +93,12 @@ class HtmlView extends BaseHtmlView
             }
 
             foreach ($candidates as $candidate) {
-                $candidate = ltrim(str_replace('\\', '/', (string) $candidate), '/');
+                $rawCand = trim((string) $candidate);
+                if (\UAServer\Component\UAFlipBook\Administrator\Model\RemotePdf::isRemoteUrl($rawCand)) {
+                    $item->preview_url = \UAServer\Component\UAFlipBook\Administrator\Model\RemotePdf::catalogProxyUrl((int) $item->id, 0);
+                    break;
+                }
+                $candidate = ltrim(str_replace('\\', '/', $rawCand), '/');
                 if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') {
                     continue;
                 }

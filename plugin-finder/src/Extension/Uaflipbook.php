@@ -126,6 +126,9 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
             $db->quoteName('description'),
             isset($columns['published']) ? $db->quoteName('published') : '1 AS ' . $db->quoteName('published'),
         ];
+        if (isset($columns['indexed_text'])) {
+            $select[] = $db->quoteName('indexed_text');
+        }
         if (isset($columns['pdf_titles'])) {
             $select[] = $db->quoteName('pdf_titles');
         }
@@ -194,7 +197,12 @@ final class Uaflipbook extends Adapter implements SubscriberInterface
         $item->access = 1;
         $item->state = 1;
         $item->summary = mb_substr(trim(strip_tags((string) $record->description)), 0, 500);
-        $item->body = mb_substr(implode("\n", $text), 0, 180000);
+        $indexedFallback = trim((string) ($record->indexed_text ?? ''));
+        if (!$text && $indexedFallback !== '') {
+            $item->body = mb_substr($indexedFallback, 0, 180000);
+        } else {
+            $item->body = mb_substr(implode("\n", $text), 0, 180000);
+        }
         $item->addTaxonomy('Type', $this->type_title);
         Helper::getContentExtras($item);
         $this->indexer->index($item);

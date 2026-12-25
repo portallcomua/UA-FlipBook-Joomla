@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS `#__uaflipbook_catalogs` (
   `display_mode` varchar(20) NOT NULL DEFAULT 'grid',
   `cover_file` varchar(500) NULL,
   `published` tinyint(1) NOT NULL DEFAULT 1,
+  `indexed_text` longtext NULL,
   `created` datetime NOT NULL,
   `modified` datetime NOT NULL,
   PRIMARY KEY (`id`)

@@ -147,12 +147,27 @@ class com_uaflipbookInstallerScript
         return true;
     }
 
+    private function ensureSchema(): void
+    {
+        try {
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
+            $table = $db->getPrefix() . 'uaflipbook_catalogs';
+            $columns = array_change_key_case($db->getTableColumns($table), CASE_LOWER);
+            if (!isset($columns['indexed_text'])) {
+                $db->setQuery('ALTER TABLE ' . $db->quoteName($table) . ' ADD COLUMN ' . $db->quoteName('indexed_text') . ' longtext NULL AFTER ' . $db->quoteName('published'))->execute();
+            }
+        } catch (\Throwable $e) {
+            // Schema migration must not break update if column already exists or table is not yet created.
+        }
+    }
+
     public function postflight(string $type, InstallerAdapter $adapter): bool
     {
         if (!in_array($type, ['install', 'update', 'discover_install'], true)) {
             return true;
         }
 
+        $this->ensureSchema();
         if (!$this->installBundledPlugins()) {
             return false;
         }

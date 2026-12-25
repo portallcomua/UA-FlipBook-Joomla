@@ -53,6 +53,10 @@ class HtmlView extends BaseHtmlView
             $root = realpath(JPATH_ROOT);
 
             foreach ($files as $file) {
+                if (\UAServer\Component\UAFlipBook\Administrator\Model\RemotePdf::isRemoteUrl((string) $file)) {
+                    $found[(string) $file] = true;
+                    continue;
+                }
                 $real = realpath(JPATH_ROOT . '/' . ltrim((string) $file, '/'));
                 if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR)
                     && is_file($real) && strtolower(pathinfo($real, PATHINFO_EXTENSION)) === 'pdf') {
@@ -154,6 +158,10 @@ class HtmlView extends BaseHtmlView
         if (!$previewCandidates) $previewCandidates = $this->availableFiles;
         $root = realpath(JPATH_ROOT);
         foreach ($previewCandidates as $candidate) {
+            if (\UAServer\Component\UAFlipBook\Administrator\Model\RemotePdf::isRemoteUrl((string) $candidate)) {
+                $this->previewPdfUrl = \UAServer\Component\UAFlipBook\Administrator\Model\RemotePdf::adminProxyUrl((string) $candidate);
+                break;
+            }
             $candidate = ltrim(str_replace('\\', '/', (string) $candidate), '/');
             if (!$candidate || str_contains($candidate, '..') || strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) !== 'pdf') continue;
             $real = realpath(JPATH_ROOT . '/' . $candidate);

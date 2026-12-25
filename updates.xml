@@ -6,16 +6,16 @@
     <element>com_uaflipbook</element>
     <type>component</type>
     <client>administrator</client>
-    <version>1.3.1</version>
+    <version>1.4.0</version>
     <infourl title="UAServer">https://uaserver.pp.ua/</infourl>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.3.1/UA-FlipBook-Joomla-1.3.1.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.4.0/UA-FlipBook-Joomla-1.4.0.zip</downloadurl>
     </downloads>
     <tags>
       <tag>stable</tag>
     </tags>
     <targetplatform name="joomla" version="^(4\.4|5|6)\." />
     <php_minimum>8.1</php_minimum>
-    <sha256>475e9a38f73cd063eb1b1428787367aa6f3483c7ab9274ce5f6319d4c735cb2d</sha256>
+    <sha256>c6a87d486278d6da5ecfa8a3a11c1b5cf110133f6d319234b3afcdd6ccf27c00</sha256>
   </update>
 </updates>

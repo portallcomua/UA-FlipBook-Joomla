@@ -8,6 +8,9 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Filesystem\Folder;
+use UAServer\Component\UAFlipBook\Administrator\Model\RemotePdf;
+
+require_once JPATH_ADMINISTRATOR . '/components/com_uaflipbook/src/Model/RemotePdf.php';
 
 class DisplayController extends BaseController
 {
@@ -20,20 +23,45 @@ class DisplayController extends BaseController
         }
     }
 
+    public function proxy(): void
+    {
+        $this->checkToken('get');
+        $this->auth();
+        $url = trim((string) Factory::getApplication()->getInput()->get('url', '', 'RAW'));
+        if (!RemotePdf::isRemoteUrl($url)) {
+            http_response_code(400);
+            exit('Invalid URL.');
+        }
+        RemotePdf::stream($url, false);
+    }
+
     private function paths(string $input, bool $pdfOnly): array
     {
         $paths = [];
-        foreach (preg_split('/[\r\n,;]+/', $input) ?: [] as $path) {
-            $path = trim(str_replace('\\', '/', trim($path)));
-            if (!$path || str_contains($path, '..') || str_starts_with($path, '/') || preg_match('/^[a-z]:/i', $path)) {
+        foreach (preg_split('/[\r\n]+/', $input) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '') {
                 continue;
             }
-            if ($pdfOnly && strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'pdf') {
+            if ($pdfOnly && RemotePdf::isRemoteUrl($line)) {
+                $parts = parse_url($line);
+                if (is_array($parts) && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass'])) {
+                    $paths[] = $line;
+                }
                 continue;
             }
-            $paths[] = trim($path, '/');
+            foreach (preg_split('/[,;]+/', $line) ?: [] as $path) {
+                $path = trim(str_replace('\\', '/', trim($path)));
+                if (!$path || str_contains($path, '..') || str_starts_with($path, '/') || preg_match('/^[a-z]:/i', $path)) {
+                    continue;
+                }
+                if ($pdfOnly && strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'pdf') {
+                    continue;
+                }
+                $paths[] = trim($path, '/');
+            }
         }
-        return array_values(array_unique($paths));
+        return array_values(array_unique(array_filter($paths)));
     }
 
 
@@ -186,6 +214,10 @@ class DisplayController extends BaseController
         $found = [];
         $root = realpath(JPATH_ROOT);
         foreach ($files as $file) {
+            if (RemotePdf::isRemoteUrl((string) $file)) {
+                $found[(string) $file] = true;
+                continue;
+            }
             $real = realpath(JPATH_ROOT . '/' . $file);
             if ($real && $root && str_starts_with($real, $root . DIRECTORY_SEPARATOR) && is_file($real) && strtolower(pathinfo($real, PATHINFO_EXTENSION)) === 'pdf') {
                 $found[$real] = true;
@@ -248,7 +280,7 @@ class DisplayController extends BaseController
         if (!in_array($displayMode, ['grid', 'list', 'magazine'], true)) $displayMode = 'grid';
         $coverCandidates = $this->paths($input->post->getString('cover_file'), true);
         $coverFile = $coverCandidates[0] ?? '';
-        if ($coverFile !== '') {
+        if ($coverFile !== '' && !RemotePdf::isRemoteUrl($coverFile)) {
             $rootPath = realpath(JPATH_ROOT);
             $coverReal = realpath(JPATH_ROOT . '/' . $coverFile);
             if (!$coverReal || !$rootPath || !str_starts_with($coverReal, $rootPath . DIRECTORY_SEPARATOR) || !is_file($coverReal) || !is_readable($coverReal)) {
@@ -265,11 +297,17 @@ class DisplayController extends BaseController
             if ($customTitle !== '') $cleanTitles[$file] = mb_substr($customTitle, 0, 190);
         }
 
+        $keepRemote = $input->post->getInt('external_keep_remote', 0) === 1;
         $externalInput = (string) $input->post->get('external_urls', '', 'RAW');
         $externalUrls = array_values(array_unique(array_filter(array_map('trim', preg_split('/[\r\n]+/', $externalInput) ?: []))));
         foreach ($externalUrls as $externalUrl) {
             try {
-                $files[] = $this->downloadExternalPdf($externalUrl);
+                if ($keepRemote) {
+                    RemotePdf::validateUrl($externalUrl);
+                    $files[] = $externalUrl;
+                } else {
+                    $files[] = $this->downloadExternalPdf($externalUrl);
+                }
             } catch (\Throwable $e) {
                 $app->enqueueMessage(Text::sprintf('COM_UAFLIPBOOK_EXTERNAL_IMPORT_FAILED', htmlspecialchars($externalUrl, ENT_QUOTES, 'UTF-8'), $e->getMessage()), 'warning');
             }
@@ -294,6 +332,7 @@ class DisplayController extends BaseController
             'display_mode' => $displayMode,
             'cover_file' => $coverFile,
             'published' => $published,
+            'indexed_text' => RemotePdf::extractCatalogText($files, $folders, $cleanTitles),
             'modified' => $now,
         ];
         if ($id) {

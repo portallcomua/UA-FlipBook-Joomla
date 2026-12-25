@@ -49,6 +49,12 @@ $primaryPdf = $this->pdfs[0] ?? null;
         <p class="uafb-error" data-viewer-error role="alert" hidden></p>
         <div class="uafb-bottom"><span data-page-label><?php echo Text::_('COM_UAFLIPBOOK_PAGE'); ?> 1</span><input type="range" min="1" value="1" data-page-range aria-label="<?php echo Text::_('COM_UAFLIPBOOK_PAGE'); ?>"></div>
     </div>
+    <?php if (!empty($this->catalog->indexed_text) && trim((string) $this->catalog->indexed_text) !== ''): ?>
+        <details class="uafb-seo-text">
+            <summary><?php echo Text::_('COM_UAFLIPBOOK_SEO_TEXT_HEADING'); ?></summary>
+            <div class="uafb-seo-text-body"><?php echo htmlspecialchars((string) $this->catalog->indexed_text, ENT_QUOTES, 'UTF-8'); ?></div>
+        </details>
+    <?php endif; ?>
 </div>
 <footer class="uafb-footer-ad">
     <?php if ($this->bannerHtml): ?><?php echo $this->bannerHtml; ?>
