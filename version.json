@@ -1,7 +1,7 @@
 {
   "version": "1.4.0",
   "package": "https://github.com/portallcomua/UA-FlipBook-Joomla/releases/download/v1.4.0/UA-FlipBook-Joomla-1.4.0.zip",
-  "sha256": "c6a87d486278d6da5ecfa8a3a11c1b5cf110133f6d319234b3afcdd6ccf27c00",
+  "sha256": "6ed63cba585469ca5c581dadc68f5aefbe5a407250f0688326f17914446bfb56",
   "joomla": "4.0 - 6.x",
   "php": "8.1+",
   "changelog": "Remote external HTTPS PDFs without saving files to hosting disk: SSRF-hardened streaming proxy for viewer & auto covers, one-time temp PDF text extraction into indexed_text & Joomla Smart Search, accessible collapsible document text for Google indexing, and cleaned remaining JS fallback labels."
